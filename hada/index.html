@@ -31,17 +31,24 @@
 /* ════════════════════════════════════════════════════════════════════
    설정 — 광고·제휴를 붙일 때 이 다섯 줄만 채우면 됩니다.
    비워 두면 회색 점선 자리만 보이고, 외부로 나가는 요청은 없습니다.
+   광고 자리는 결과 화면에만 둡니다(맨 위·맨 아래). 시작 화면과 질문 화면에는 광고가 없습니다(08번 방 2026-12-31 19:40 기준).
+   광고 스크립트는 타입이 나온 결과 화면이 처음 보일 때 부르고, 요청은 그 화면이 보이는 동안 칸마다 한 번만 보냅니다
+   (숨겨진 칸에서 요청하면 생기는 availableWidth=0 오류 방지). 타입을 못 정한 보류 화면에는 광고 자리가 없습니다.
+   ※ 이 파일은 광고 단위 두 칸만 다룹니다. AdSense 계정에서 이 사이트의 '자동 광고'를 켜면 시작·질문 화면에도 광고가 나올 수 있으니 꺼 두세요.
+   ※ 사이트 소유 확인·심사용 태그(<head>의 meta 나 스크립트)는 이 파일이 넣지 않습니다. 배포할 때 따로 넣으세요.
    ════════════════════════════════════════════════════════════════════ */
 var ADSENSE_CLIENT_ID   = '';      // 예: 'ca-pub-0000000000000000' (AdSense 승인 + ads.txt 배치 후)
-var ADSENSE_SLOT_TOP    = '';      // 질문 화면 아래 배너의 광고 단위 ID
-var ADSENSE_SLOT_BOTTOM = '';      // 결과 화면 배너의 광고 단위 ID
+var ADSENSE_SLOT_TOP    = '';      // 결과 화면 맨 위 배너의 광고 단위 ID
+var ADSENSE_SLOT_BOTTOM = '';      // 결과 화면 맨 아래 배너의 광고 단위 ID
 var AFFILIATE_ENABLED   = false;   // true 로 바꾸고 아래 주소를 넣으면 결과 화면의 추천 버튼이 켜짐
 var AFFILIATE_LINKS     = { ja: {}, ko: {} };   // { 타입 key: 'https://…' } — key 는 D / O / C / S
 // 비어 있는 광고·제휴 자리(점선 상자)는 파일을 직접 열었을 때(file://)만 보인다. 배포된 주소에서는 숨기고, 주소 뒤에 ?slots=1 을 붙이면 검수용으로 보인다.
 var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&|$)/.test(location.search);
 </script>
 <!--
-  肌タイプ当てゲーム — Claude v2
+  肌タイプ当てゲーム (피부 타입 맞히기) — 4탄 v2 · 피부타입맞히기_claude_v2.html · 2027-01-01
+  · v1(피부타입맞히기_claude_v1.html)에서 달라진 점: 한쪽 답 보류, 문항 균형(34문항으로 다시 짬), 광고 자리는 결과 화면에만,
+    광고 요청 시점, 이미지 카드 창의 초점 처리. 자세한 내용은 engine·game 블록 머리말에 있음.
   · 단일 파일. 외부 라이브러리·웹폰트·서버 전송·저장 없음.
     밖으로 나가는 주소는 X 공유 링크(사용자가 눌렀을 때)와, 위 설정을 채웠을 때의 AdSense·제휴 링크뿐.
   · 게임 이름의 상표 조회는 아직 하지 않음.
@@ -51,16 +58,26 @@ var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&
 :root{
   --bg:#FFF8F3; --ink:#2B2230; --surface:#FFFFFF;
   --lav:#8FC1A9; --lav-press:#7AB497; --lav-deep:#2F7358; --lav-soft:#E3F2EA;
-  --muted:#6B6170; --line:rgba(43,34,48,.14); --line-strong:rgba(43,34,48,.26); --track:rgba(43,34,48,.08);
+  --muted:#6B6170; --line:rgba(43,34,48,.14); --line-strong:rgba(43,34,48,.26); --line-ctl:rgba(43,34,48,.52); --track:rgba(43,34,48,.08);
   --ad:#A9A1AD;
+  color-scheme:light;
 }
+/* 어두운 화면: 기기 설정을 따르되, 보는 곳이 data-theme 으로 정해 주면 그것을 따른다 */
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:not([data-theme="light"]){
     --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
     --lav-deep:#B5DCC9; --lav-soft:#1F2E28;
-    --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --track:rgba(246,238,245,.11);
+    --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --line-ctl:rgba(246,238,245,.50); --track:rgba(246,238,245,.11);
     --ad:#766C7C;
+    color-scheme:dark;
   }
+}
+:root[data-theme="dark"]{
+  --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
+  --lav-deep:#B5DCC9; --lav-soft:#1F2E28;
+  --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --line-ctl:rgba(246,238,245,.50); --track:rgba(246,238,245,.11);
+  --ad:#766C7C;
+  color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -73,7 +90,8 @@ html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
 html[lang="ja"] .phr{word-break:keep-all;overflow-wrap:anywhere}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
-:focus{outline:none}
+:focus:not(:focus-visible){outline:none}
+[tabindex="-1"]:focus{outline:none}   /* 코드가 옮긴 초점(질문·결과 제목)에는 테두리를 그리지 않는다. :focus-visible 을 모르는 브라우저 대비 */
 :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
 
 .app{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
@@ -88,7 +106,7 @@ main{flex:1}
 .lang button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:10px 16px;border-radius:16px;
-  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none}
+  border:1.5px solid var(--line-ctl);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none}
 .btn:active{background:var(--lav-soft);border-color:var(--lav)}
 .btn[aria-pressed="true"]{background:var(--lav-soft);border-color:var(--lav-deep);border-width:2px}
 .btn-primary{background:var(--lav);border-color:var(--lav);color:#2B2230;font-size:17px}
@@ -129,7 +147,7 @@ h1 .beta{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;whit
 .hint{font-size:13px;color:var(--muted);margin:0 0 18px;min-height:1.6em}
 .choices{display:grid;gap:10px}
 .choice{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border-radius:16px;
-  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;line-height:1.35;text-align:left}
+  border:1.5px solid var(--line-ctl);background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;line-height:1.35;text-align:left}
 .choice .mark{flex:none;width:28px;font-size:19px;font-weight:800;line-height:1;text-align:center;color:var(--lav-deep)}
 .choice-unk{background:transparent;border-style:dashed}
 .choice-unk .mark{color:var(--muted)}
@@ -147,6 +165,7 @@ h1 .beta{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;whit
 .chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
 .chips li{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--lav-soft)}
 .runner{font-size:13px;color:var(--muted);margin:14px 0 0}
+.runner + .runner{margin-top:6px}
 .reveal .res-name{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 .reveal .res-band{animation:draw .7s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -188,12 +207,13 @@ h1 .beta{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;whit
 .share .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .retry{margin-top:28px}
 
-/* 광고 자리: 회색 점선, 위아래 버튼과 28px 띄움. 설정을 채우기 전에는 비어 있음 */
+/* 광고 자리(결과 화면에만): 회색 점선, 위아래 버튼과 28px 띄움. 설정을 채우기 전에는 비어 있음 */
 .ad{margin:28px 0 0;min-height:100px;border:2px dashed var(--ad);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px;font-size:12px;color:var(--muted);text-align:center}
-.ad.live{border:0;padding:0;display:block;min-height:0}
+.ad.live{border:0;padding:0;display:block;min-height:100px}   /* 광고가 뜨기 전에도 자리를 잡아 둔다(뜨면서 화면이 밀리지 않게) */
+.ad.live:has(ins[data-ad-status="unfilled"]){display:none}   /* 채워지지 않은 칸은 접는다 */
 .ad.off{display:none}
-/* 질문 화면의 광고는 답 버튼에서 150px 이상 뗀다 (AdSense 게임 플레이 페이지 안내: 게임에서 150px 이상 권장) */
-#ad-quiz{margin-top:150px}
+/* 결과 화면 맨 위 광고: 언어 버튼과 28px, 결과 머리말과 28px */
+#ad-top{margin:10px 0 28px}
 
 details.review{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
 details.review summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
@@ -211,8 +231,21 @@ details.review li span{display:block;font-size:13px;color:var(--muted)}
 .sheet{width:100%;max-width:430px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:16px;border-radius:24px;background:var(--bg)}
 .sheet img{display:block;max-width:100%;max-height:54vh;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
 .sheet .hint{margin:0;min-height:0;text-align:center}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap}
 
+/* 키가 작은 화면(작은 휴대폰, 주소창이 큰 브라우저): 답 버튼 셋이 한 화면에 들어오게 간격을 줄인다 */
+@media (max-height:640px){
+  .top{margin-bottom:10px}
+  .pbar{margin:6px 0 12px}
+  .gauge{margin-bottom:14px}
+  .gauge-row{height:8px;margin-top:5px}
+  .q{font-size:20px;line-height:1.45}
+  .hint{margin-bottom:10px;min-height:0}
+  .choices{gap:8px}
+  .choice{min-height:56px;padding:8px 16px}
+  .link{margin-top:4px}
+}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -230,31 +263,45 @@ details.review li span{display:block;font-size:13px;color:var(--muted)}
   <main>
     <section id="s-start"></section>
     <section id="s-quiz" hidden></section>
-    <!-- 광고 ① 질문 화면 아래 배너 (답 버튼에서 150px 이상). 질문 사이에 뜨는 전면·팝업 광고는 쓰지 않음 -->
-    <div class="ad" id="ad-quiz" hidden></div>
+    <!-- 광고는 결과 화면에만: ① 맨 위 ② 맨 아래. 시작·질문 화면에는 두지 않는다 -->
+    <div class="ad" id="ad-top" hidden></div>
     <section id="s-result" hidden></section>
-    <!-- 광고 ② 결과 화면 배너 -->
     <div class="ad" id="ad-result" hidden></div>
     <noscript><p>このゲームは JavaScript を有効にするとあそべます。 / 자바스크립트를 켜야 플레이할 수 있어요.</p></noscript>
   </main>
   <footer class="foot" id="foot"></footer>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" hidden></div>
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="toast" id="toast" aria-hidden="true" hidden></div>
+<p class="sr" id="sr" role="status"></p>
 
 <script id="engine">
 /* ─────────────────────────────────────────────────────────────────────────
-   판정 엔진 (DOM 없음 · Node 에서도 그대로 실행 가능 · 다섯 게임 공용)
+   판정 엔진 (DOM 없음 · Node 에서도 그대로 실행 가능 · 시리즈 공용)
 
    · 후보(타입 또는 사이즈 칸)마다 사전확률을 두고, 문항마다 "그 후보인 사람이 '그렇다'고 답할 확률"
      P(yes|type) 표로 갱신한다.   그렇다 → log p   /   아니다 → log(1 − p)   /   모르겠다 → 변화 없음
    · 겹치는 지표 묶음(grp): 같은 묶음의 '그렇다'는 나온 차례대로 1.00 → 0.90 → 0.85 → 0.80(이후 0.80)을 곱한다.
-     묶음에 cap 이 있으면, 그 묶음의 '그렇다'로 target 타입이 다른 타입보다 앞서는 로그우도 차이를 cap 까지만 인정한다.
+     묶음에 cap 이 있으면, 그 묶음의 답으로 target 타입이 다른 타입보다 앞서거나 뒤처지는 로그우도 차이를 cap 까지만 인정한다.
      묶음에 sym 이 켜져 있으면 '아니다'에도 같은 감쇠·상한을 건다(문항이 많은 묶음의 타입만 손해 보지 않게).
      2탄은 08번 방 합의대로 '그렇다'에만 건다.
    · 다음 문항은 남은 문항 가운데 "기대 정보이득"이 가장 큰 것(지금 추정 부근에서 답이 가장 잘 갈리는 것).
-     처음 두 문항만 상위 넷 가운데서 무작위로 고른다.
+     처음 두 문항만 상위 넷 가운데서 무작위로 고른다. pick 에 near 를 주면(④) 매번 최고값 근처의 문항들 가운데서 무작위로 고른다.
    · minQ 문항 전에는 끝나지 않고, 그 뒤로는 1위 확률이 stopTop 을 넘거나 더 좁혀 줄 문항이 없으면 일찍 단정한다.
+
+   [v1 엔진에서 달라진 네 가지 — 2027-01-01, 08번 방 2026-12-31 19:40 "공용 엔진 공통 적용"]
+   ① 한쪽 답 보류: rule.stopMinEach 를 주면 '그렇다'와 '아니다'가 각각 그만큼 있어야 일찍 끝내고,
+      rule.oneSidedMin / oneSidedLong 을 주면 '그렇다/아니다'가 그만큼 있는데 한쪽뿐일 때 타입을 말하지 않는다
+      (verdict 의 oneSided). rule 을 주지 않으면 v1 과 똑같이 움직인다. 기준값은 2탄 v3·6탄과 같은 2 / 6 / 12.
+   ② 다른 축의 타입(model.neutral): 문항의 p 에서 그 타입 자리가 null 이면 "이 문항은 그 타입과 나머지를 가르지 않는다"는 뜻.
+      그 타입의 우도는 나머지 타입의 우도를 사전확률 비율로 섞은 값(주변우도)으로 계산한다.
+      → 그 타입은 null 문항에 아무렇게나 답해도 득도 실도 없다. model.neutral 이 없으면 v1 과 같다.
+   ③ 묶음 상한을 양쪽으로: v1 은 target 이 앞서는 폭('그렇다')과 뒤처지는 폭('아니다')만 묶었다.
+      거꾸로 묻는 문항('그렇다'가 target 에 불리한 문항)을 묶음에 넣을 수 있게, 앞서는 폭·뒤처지는 폭을 둘 다 묶는다.
+      v1 의 표처럼 묶음 안에서 target 의 p 가 늘 가장 크면 결과는 v1 과 같다.
+      ('그렇다'의 합과 '아니다'의 합을 따로 묶는다. 그래서 묶음 하나의 답만으로 생기는 차이는 cap 을 넘지 않는다.)
+   ④ pick 의 near: 문항을 고를 때 최고값의 near 배 이상인 문항 가운데서 무작위로 고르는 선택 기능. 안 주면 v1 과 같다.
+   ※ 감쇠·상한은 어림 규칙이라 엄밀한 베이즈 갱신이 아니다. 순위가 낮은 문항의 기대 정보이득은 음수로 계산될 수 있다(v1 도 같음).
 
    ※ 모든 p 값은 "초기 가정치"다. 실제 응답 자료로 학습한 값이 아니므로 확률은 화면에 숫자로 보이지 않는다.
    ───────────────────────────────────────────────────────────────────────── */
@@ -264,39 +311,69 @@ var HG = (function () {
   var CLOSE_GAP = 0.12;   // 1·2위 차이가 이보다 작으면 "끝까지 고민한 후보"를 함께 보여 줌
   var MIN_INFORMED = 3;   // '그렇다/아니다'가 이보다 적으면 찍지 않음
 
-  // model: { types:[…], prior:[…], questions:[{ p:[…], grp }], groups:{ name:{ target, cap } } }
+  function zeros(n) { var a = [], i; for (i = 0; i < n; i++) a.push(0); return a; }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function isSide(model, q) { return model.neutral != null && q.p[model.neutral] == null; }
+  function sides(answers) {
+    var y = 0, n = 0, i;
+    for (i = 0; i < answers.length; i++) { if (answers[i].a === 'y') y++; else if (answers[i].a === 'n') n++; }
+    return { y: y, n: n };
+  }
+
+  // model: { types:[…], prior:[…], questions:[{ p:[…], grp, off }], groups:{ name:{ target, cap, sym } }, neutral }
   // answers: [{ q: 문항 인덱스, a: 'y' | 'n' | 'u' }] — 반드시 "답한 순서대로"
-  function logScores(model, answers) {
-    var n = model.prior.length, L = model.prior.map(Math.log), G = {}, names = [];
+  // contrib: 사전확률을 뺀 로그우도 합. side=false 는 p 가 다 채워진 문항, side=true 는 neutral 자리가 null 인 문항만 센다.
+  function contrib(model, answers, side) {
+    var n = model.prior.length, S = zeros(n), G = {}, names = [];
     var i, t, q, a, g, d, def;
     for (i = 0; i < answers.length; i++) {
       q = model.questions[answers[i].q]; a = answers[i].a;
       if (a !== 'y' && a !== 'n') continue;
+      if (isSide(model, q) !== side) continue;
       def = q.grp && model.groups && model.groups[q.grp];
       if (q.grp && (a === 'y' || (def && def.sym))) {
         g = G[q.grp];
-        if (!g) { g = G[q.grp] = { k: 0, v: new Array(n).fill(0), kn: 0, w: new Array(n).fill(0) }; names.push(q.grp); }
+        if (!g) { g = G[q.grp] = { k: 0, v: zeros(n), kn: 0, w: zeros(n) }; names.push(q.grp); }
         if (a === 'y') {
           d = DECAY[Math.min(g.k, DECAY.length - 1)]; g.k++;
-          for (t = 0; t < n; t++) g.v[t] += d * Math.log(q.p[t]);
+          for (t = 0; t < n; t++) if (q.p[t] != null) g.v[t] += d * Math.log(q.p[t]);
         } else {   // sym 묶음: '아니다'도 같은 방식으로 감쇠
           d = DECAY[Math.min(g.kn, DECAY.length - 1)]; g.kn++;
-          for (t = 0; t < n; t++) g.w[t] += d * Math.log(1 - q.p[t]);
+          for (t = 0; t < n; t++) if (q.p[t] != null) g.w[t] += d * Math.log(1 - q.p[t]);
         }
       } else {
-        for (t = 0; t < n; t++) L[t] += Math.log(a === 'y' ? q.p[t] : 1 - q.p[t]);
+        for (t = 0; t < n; t++) if (q.p[t] != null) S[t] += Math.log(a === 'y' ? q.p[t] : 1 - q.p[t]);
       }
     }
     for (i = 0; i < names.length; i++) {
       g = G[names[i]]; def = model.groups && model.groups[names[i]];
       if (def && def.cap != null) {
-        for (t = 0; t < n; t++) if (t !== def.target) {
-          g.v[t] = Math.max(g.v[t], g.v[def.target] - def.cap);   // '그렇다'로 target 이 앞서는 폭
-          g.w[t] = Math.min(g.w[t], g.w[def.target] + def.cap);   // '아니다'로 target 이 뒤처지는 폭(sym 묶음만 값이 있음)
+        for (t = 0; t < n; t++) if (t !== def.target && !(side && t === model.neutral)) {
+          g.v[t] = clamp(g.v[t], g.v[def.target] - def.cap, g.v[def.target] + def.cap);   // '그렇다'로 target 이 앞서거나 뒤처지는 폭
+          g.w[t] = clamp(g.w[t], g.w[def.target] - def.cap, g.w[def.target] + def.cap);   // '아니다'로 target 이 앞서거나 뒤처지는 폭(sym 묶음만 값이 있음)
         }
       }
-      for (t = 0; t < n; t++) L[t] += g.v[t] + g.w[t];
+      for (t = 0; t < n; t++) S[t] += g.v[t] + g.w[t];
     }
+    return S;
+  }
+  // neutral 타입 안에서 나머지 타입 쪽 기울기(사전확률 비율 × null 문항의 우도). neutral 이 없으면 null.
+  function lean(model, answers) {
+    var u = model.neutral, n = model.prior.length, B, m = -Infinity, s = 0, out = zeros(n), t;
+    if (u == null) return null;
+    B = contrib(model, answers, true);
+    for (t = 0; t < n; t++) if (t !== u && B[t] > m) m = B[t];
+    for (t = 0; t < n; t++) if (t !== u) { out[t] = model.prior[t] * Math.exp(B[t] - m); s += out[t]; }
+    for (t = 0; t < n; t++) out[t] /= s;
+    return out;
+  }
+  function logScores(model, answers) {
+    var n = model.prior.length, u = model.neutral, A = contrib(model, answers, false), L = [], t;
+    if (u == null) { for (t = 0; t < n; t++) L.push(Math.log(model.prior[t]) + A[t]); return L; }
+    var B = contrib(model, answers, true), z = 0, m = -Infinity, s = 0;
+    for (t = 0; t < n; t++) if (t !== u) { z += model.prior[t]; if (B[t] > m) m = B[t]; }
+    for (t = 0; t < n; t++) if (t !== u) s += model.prior[t] / z * Math.exp(B[t] - m);
+    for (t = 0; t < n; t++) L.push(Math.log(model.prior[t]) + A[t] + (t === u ? m + Math.log(s) : B[t]));
     return L;
   }
   function softmax(L) {
@@ -308,11 +385,17 @@ var HG = (function () {
 
   // 남은 문항을 기대 정보이득(bit) 큰 순서로
   function rankQuestions(model, answers) {
-    var post = posterior(model, answers), h0 = entropy(post), asked = {}, out = [], i, t, py, hy, hn;
+    var post = posterior(model, answers), h0 = entropy(post), asked = {}, out = [], i, t, py, hy, hn, q;
+    var u = model.neutral, ln = lean(model, answers);
     for (i = 0; i < answers.length; i++) asked[answers[i].q] = 1;
     for (i = 0; i < model.questions.length; i++) {
-      if (asked[i] || model.questions[i].off) continue;
-      py = 0; for (t = 0; t < post.length; t++) py += post[t] * model.questions[i].p[t];
+      q = model.questions[i];
+      if (asked[i] || q.off) continue;
+      py = 0;
+      for (t = 0; t < post.length; t++) {
+        if (q.p[t] != null) py += post[t] * q.p[t];
+        else if (t === u) { var mix = 0, k; for (k = 0; k < post.length; k++) if (k !== u) mix += ln[k] * q.p[k]; py += post[t] * mix; }
+      }
       hy = entropy(posterior(model, answers.concat([{ q: i, a: 'y' }])));
       hn = entropy(posterior(model, answers.concat([{ q: i, a: 'n' }])));
       out.push({ q: i, gain: h0 - py * hy - (1 - py) * hn });
@@ -320,19 +403,25 @@ var HG = (function () {
     out.sort(function (a, b) { return b.gain - a.gain || a.q - b.q; });
     return out;
   }
-  function pick(model, answers, rnd) {
-    var r = rankQuestions(model, answers);
+  // 처음 두 문항은 상위 넷 가운데서 무작위. near(0~1)를 주면 "정보이득이 최고값의 near 배 이상"인 문항까지 넓혀 그 가운데서 무작위로 고른다
+  // (판마다 질문이 달라지고 풀의 문항이 고루 쓰이게). near 를 안 주면 셋째 문항부터는 늘 최고값 — v1 과 같다.
+  function pick(model, answers, rnd, near) {
+    var r = rankQuestions(model, answers), k = 1;
     if (!r.length) return -1;
-    if (answers.length < 2) return r[Math.floor((rnd || Math.random)() * Math.min(4, r.length))].q;
-    return r[0].q;
+    rnd = rnd || Math.random;
+    if (answers.length < 2) k = Math.min(4, r.length);
+    if (near) while (k < r.length && r[k].gain >= r[0].gain * near) k++;
+    return r[Math.floor(rnd() * k)].q;
   }
-  // rule: { minQ, maxQ, stopTop, minGain }
+  // rule: { minQ, maxQ, stopTop, minGain, stopMinEach, oneSidedMin, oneSidedLong }  (뒤의 셋은 없으면 v1 과 같게 움직인다)
   function shouldStop(model, answers, rule) {
-    var n = answers.length, p, r;
+    var n = answers.length, p, r, c;
     if (n >= rule.maxQ) return true;
     r = rankQuestions(model, answers);
     if (!r.length) return true;
     if (n < rule.minQ) return false;
+    c = sides(answers);
+    if (Math.min(c.y, c.n) < (rule.stopMinEach || 0)) return false;   // 한쪽 답뿐이면 일찍 끝내지 않고 더 묻는다
     p = posterior(model, answers);
     if (Math.max.apply(null, p) >= rule.stopTop) return true;
     return r[0].gain < (rule.minGain || 0.01);
@@ -342,12 +431,18 @@ var HG = (function () {
     for (i = 1; i <= answers.length; i++) out.push(posterior(model, answers.slice(0, i)));
     return out;
   }
-  function verdict(model, answers) {
+  // 한쪽으로만 답했는가: 서로 반대되는 문항이 섞여 있어, 한쪽 답뿐이면 단서가 서로 지워진다
+  function oneSided(answers, rule) {
+    if (!rule || !rule.oneSidedMin) return false;
+    var c = sides(answers), inf = c.y + c.n, lo = Math.min(c.y, c.n);
+    return inf >= rule.oneSidedMin && (lo === 0 || (inf >= (rule.oneSidedLong || Infinity) && lo < (rule.stopMinEach || 0)));
+  }
+  function verdict(model, answers, rule) {
     var traj = trajectory(model, answers), probs = traj[traj.length - 1];
     var rank = probs.map(function (_, i) { return i; }).sort(function (a, b) { return probs[b] - probs[a] || a - b; });
-    var top = rank[0], second = rank[1], informed = 0, i, gain, decisive = null, best = 1e-9;
-    for (i = 0; i < answers.length; i++) if (answers[i].a !== 'u') informed++;
-    var undecided = informed < MIN_INFORMED || probs[top] - probs[second] < 1e-9;
+    var top = rank[0], second = rank[1], c = sides(answers), i, gain, decisive = null, best = 1e-9;
+    var lopsided = oneSided(answers, rule);
+    var undecided = c.y + c.n < MIN_INFORMED || probs[top] - probs[second] < 1e-9 || lopsided;
     if (!undecided) {
       for (i = 0; i < answers.length; i++) {
         if (answers[i].a === 'u') continue;
@@ -355,74 +450,113 @@ var HG = (function () {
         if (gain > best) { best = gain; decisive = { step: i, q: answers[i].q, a: answers[i].a }; }
       }
     }
-    return { probs: probs, rank: rank, top: top, second: second, undecided: undecided,
-      close: !undecided && probs[top] - probs[second] < CLOSE_GAP, decisive: decisive, trajectory: traj };
+    return { probs: probs, rank: rank, top: top, second: second, undecided: undecided, oneSided: lopsided, side: c.y >= c.n ? 'y' : 'n',
+      close: !undecided && probs[top] - probs[second] < CLOSE_GAP, decisive: decisive, trajectory: traj,
+      lean: lean(model, answers) };
   }
-  return { DECAY: DECAY, logScores: logScores, posterior: posterior, entropy: entropy, rankQuestions: rankQuestions,
-    pick: pick, shouldStop: shouldStop, trajectory: trajectory, verdict: verdict };
+  return { DECAY: DECAY, sides: sides, logScores: logScores, posterior: posterior, entropy: entropy, lean: lean, rankQuestions: rankQuestions,
+    pick: pick, shouldStop: shouldStop, trajectory: trajectory, oneSided: oneSided, verdict: verdict };
 })();
 </script>
 
 <script id="game">
-/* 4탄 肌タイプ当てゲーム v1 — 문항 풀 32개, 한 판 7~18문항
-   타입 순서: D 건성 / O 지성 / C 복합성 / S 민감성.   p = P(그렇다 | D, O, C, S) — 전부 초기 가정치.
+/* 4탄 肌タイプ当てゲーム v2 — 문항 풀 32개, 한 판 7~18문항
+   타입 순서: D 건성 / O 지성 / C 복합성 / S 민감성.   p = P(그렇다 | D, O, C, S) — 전부 초기 가정치(조사 자료에서 나온 값이 아님).
    세안 뒤·오후·화장이 무너지는 모양 같은 일상 경험만 묻는다. 병명·증상·시술·치료에 관한 문항과 문구는 없다.
-   ※ 민감성은 건성/지성/복합성과 다른 축이라(건성이면서 민감성일 수 있음) 하나만 고르는 이 구조의 약점이다.
-     그래서 민감성 열은 유분·건조 문항에서 중간값에 두고, 자극 반응 문항에서만 높였다.
-   묶음(g): oil 유분 → O / dry 건조 → D / zone 부위 차이 → C / react 자극 반응 → S (묶음마다 상한 2.4, '아니다'에도 같은 감쇠·상한) */
+
+   [v1(32문항)에서 달라진 점 — 08번 방 2026-12-31 19:40 ①②③, 21:39]
+   ① 한쪽 답 보류: '그렇다'나 '아니다' 한쪽으로만 답하면 타입을 말하지 않고 이유를 알린다(2탄 v3·6탄과 같은 기준값 2 / 6 / 12).
+   ② 문항 균형: v1 은 아무렇게나 답하면 복합성·민감성으로 쏠렸다(표의 값이 가운데에 몰린 타입이 덜 깎이기 때문).
+      · 민감성은 건성/지성/복합성과 다른 축이다(건성이면서 민감성일 수 있음). 그래서 유분·건조 문항(앞의 22개)은
+        민감성 자리를 null 로 두어 민감성과 나머지를 가르지 않게 하고, 자극·성분 문항(뒤의 10개)만 민감성을 가른다.
+        자극·성분 문항은 건성/지성/복합성의 값을 같게 두어, 거꾸로 유분·건조 쪽 기울기를 건드리지 않는다.
+      · 유분·건조 문항은 부위를 나눠 물어, 세 타입 모두 '그렇다'가 유리한 문항 11개, 불리한 문항 11개로 맞췄다.
+          tz  이마·코 유분(지성·복합성 ↑) 4      ck  볼 유분(지성 ↑) 4
+          cd  볼 건조(건성·복합성 ↑) 4          td  이마·코 건조(건성 ↑) 4
+          zone 부위 차이(복합성 ↑) 3            even 부위 차이 없음(건성·지성 ↑) 3
+        v1 의 "얼굴 전체가 건조/번들" 문항은 복합성의 값이 가운데라 '아니다'가 많을수록 복합성이 유리해져서, 부위를 넣어 고쳐 쓰거나 뺐다.
+      · 자극·성분 문항은 '그렇다'가 민감성 쪽인 것 6개(react)와 거꾸로 묻는 것 4개(easy).
+        v1 의 '마스크나 목도리가 스치면 붉어지기 쉽다'는 증상처럼 읽혀 '닿아도 피부는 괜찮은 편이다'로 거꾸로 물었다.
+      · 0.1 아래·0.9 위의 값은 쓰지 않았다(몇 문항 만에 지나치게 확신하지 않게). 그래도 전부 가정치다.
+   ③ 광고 자리는 결과 화면에만(맨 위·맨 아래) + 제휴 추천 카드. 질문 화면 배너는 없앴다.
+   묶음마다 감쇠(1.00/0.90/0.85/0.80)를 '그렇다'·'아니다' 양쪽에 걸고, 상한은 유분·건조 묶음 2.4, 자극·성분 묶음 3.6
+   (자극·성분은 묶음이 둘뿐이라 2.4 로는 민감성 쪽 단서가 두 문항 만에 막힌다).
+
+   [알려진 한계] 네 타입 어디에도 뚜렷이 들지 않는 사람(트러블이 적은 피부, 건성과 복합성의 사이 등)을 위한 결과는 없다.
+   그런 사람은 가까운 타입 하나로 나오거나 보류된다. 타입을 늘릴지는 08번 방에서 정할 일. */
 var Q = [
-  { p: [0.85, 0.14, 0.34, 0.62], g: 'dry',   ja: ['洗顔のあと、何もつけないと10分ほどで肌がつっぱる', ''], ko: ['세안 후 아무것도 안 바르면 10분쯤 지나 피부가 당긴다', ''] },
-  { p: [0.18, 0.85, 0.68, 0.35],             ja: ['午後になると、おでこや鼻がテカってくる', ''], ko: ['오후가 되면 이마나 코가 번들거린다', ''] },
-  { p: [0.18, 0.82, 0.25, 0.20], g: 'oil',   ja: ['午後になると、頬までテカって顔全体がべたつく', ''], ko: ['오후가 되면 볼까지 번들거려 얼굴 전체가 끈적인다', ''] },
-  { p: [0.18, 0.20, 0.88, 0.35], g: 'zone',  ja: ['おでこや鼻はべたつくのに、頬や口まわりは乾く', ''], ko: ['이마나 코는 번들거리는데 볼이나 입 주변은 건조하다', ''] },
-  { p: [0.82, 0.14, 0.34, 0.55], g: 'dry',   ja: ['冬になると、口まわりや頬が粉をふくことがある', ''], ko: ['겨울이 되면 입 주변이나 볼에 하얗게 각질이 일어날 때가 있다', ''] },
-  { p: [0.18, 0.82, 0.28, 0.18], g: 'oil',   ja: ['あぶらとり紙を、1日に何度も使いたくなる', ''], ko: ['기름종이를 하루에 몇 번이나 쓰고 싶어진다', ''] },
-  { p: [0.30, 0.15, 0.20, 0.88], g: 'react', ja: ['新しい化粧品を使うと、ピリピリしやすい', ''], ko: ['새 화장품을 쓰면 따끔거리기 쉽다', ''] },
-  { p: [0.45, 0.25, 0.40, 0.85], g: 'react', ja: ['季節の変わり目に、肌の調子がゆらぎやすい', ''], ko: ['환절기에 피부 컨디션이 흔들리기 쉽다', ''] },
-  { p: [0.18, 0.80, 0.60, 0.30],             ja: ['ファンデーションが、夕方には小鼻のまわりでよれる', ''], ko: ['파운데이션이 저녁이면 콧방울 주변에서 밀린다', ''] },
-  { p: [0.80, 0.14, 0.34, 0.50], g: 'dry',   ja: ['ファンデーションが、時間がたつと粉っぽく浮いてくる', ''], ko: ['파운데이션이 시간이 지나면 가루처럼 들뜬다', ''] },
-  { p: [0.18, 0.82, 0.28, 0.20], g: 'oil',   ja: ['朝起きたとき、顔がべたついている', ''], ko: ['아침에 일어나면 얼굴이 번들거린다', ''] },
-  { p: [0.80, 0.14, 0.28, 0.50], g: 'dry',   ja: ['朝起きたとき、肌が乾いてカサついている', ''], ko: ['아침에 일어나면 피부가 말라 푸석하다', ''] },
-  { p: [0.18, 0.75, 0.28, 0.25], g: 'oil',   ja: ['毛穴が目立つのは、鼻だけでなく頬もだ', ''], ko: ['모공이 눈에 띄는 곳이 코뿐 아니라 볼도다', ''] },
-  { p: [0.25, 0.35, 0.78, 0.30], g: 'zone',  ja: ['毛穴が気になるのは、ほぼ鼻とおでこだけ', ''], ko: ['모공이 신경 쓰이는 곳은 거의 코와 이마뿐이다', ''] },
-  { p: [0.18, 0.82, 0.48, 0.30],             ja: ['こってりしたクリームを塗ると、重くてべたつく', ''], ko: ['꾸덕한 크림을 바르면 무겁고 끈적인다', ''] },
-  { p: [0.85, 0.14, 0.34, 0.55], g: 'dry',   ja: ['さっぱりタイプの化粧水だけだと、すぐ乾いてもの足りない', ''], ko: ['산뜻한 타입 토너만 바르면 금방 말라서 부족하다', ''] },
-  { p: [0.35, 0.15, 0.20, 0.82], g: 'react', ja: ['マスクやマフラーがこすれると、赤くなりやすい', ''], ko: ['마스크나 목도리가 스치면 붉어지기 쉽다', ''] },
-  { p: [0.35, 0.15, 0.20, 0.88], g: 'react', ja: ['日焼け止めや洗顔料は、「低刺激」「敏感肌用」と書かれたものを選ぶ', ''], ko: ["선크림이나 세안제는 '저자극', '민감성용'이라고 적힌 것을 고른다", ''] },
-  { p: [0.35, 0.14, 0.15, 0.80], g: 'react', ja: ['アルコール入りの化粧水は、しみる気がして避けている', ''], ko: ['알코올이 든 토너는 따가울 것 같아 피한다', ''] },
-  { p: [0.80, 0.14, 0.38, 0.50],             ja: ['夏でも、頬は乾きを感じる', ''], ko: ['여름에도 볼은 건조하다고 느낀다', ''] },
-  { p: [0.18, 0.88, 0.28, 0.25], g: 'oil',   ja: ['夏は、顔全体がべたついてメイクがもたない', ''], ko: ['여름에는 얼굴 전체가 번들거려 화장이 오래 못 간다', ''] },
-  { p: [0.18, 0.55, 0.85, 0.25], g: 'zone',  ja: ['洗顔のあと、鼻やおでこだけ、すぐ皮脂が戻ってくる', ''], ko: ['세안 후 코나 이마만 금방 다시 기름이 올라온다', ''] },
-  { p: [0.18, 0.18, 0.85, 0.35], g: 'zone',  ja: ['おでこや鼻と、頬とで、スキンケアを変えたくなる', 'おでこや鼻はさっぱり、頬はしっとり、など'], ko: ['이마·코와 볼에 바르는 스킨케어를 다르게 하고 싶어진다', '이마·코는 산뜻하게, 볼은 촉촉하게 등'] },
-  { p: [0.82, 0.15, 0.34, 0.60], g: 'dry',   ja: ['エアコンの効いた部屋に長くいると、肌がつっぱる', ''], ko: ['에어컨이 켜진 방에 오래 있으면 피부가 당긴다', ''] },
-  { p: [0.70, 0.14, 0.28, 0.55],             ja: ['毛穴は、全体に目立ちにくいほうだ', ''], ko: ['모공이 전체적으로 잘 안 보이는 편이다', ''] },
-  { p: [0.82, 0.15, 0.34, 0.50], g: 'dry',   ja: ['化粧水をつけると、すっと吸い込まれて、すぐ次がほしくなる', ''], ko: ['토너를 바르면 쑥 흡수되어 금방 더 바르고 싶어진다', ''] },
-  { p: [0.30, 0.14, 0.18, 0.80], g: 'react', ja: ['はじめて使うシートマスクは、まず短い時間で試す', ''], ko: ['처음 쓰는 시트 마스크는 먼저 짧게 붙여 본다', ''] },
-  { p: [0.18, 0.82, 0.50, 0.20],             ja: ['洗顔料は、泡立ちがよくて、さっぱり洗えるものが好き', ''], ko: ['세안제는 거품이 잘 나고 산뜻하게 씻기는 것이 좋다', ''] },
-  { p: [0.70, 0.15, 0.35, 0.75],             ja: ['クレンジングは、オイルより、ミルクやクリームのほうが合う', ''], ko: ['클렌징은 오일보다 밀크나 크림이 잘 맞는다', ''] },
-  { p: [0.18, 0.82, 0.58, 0.25],             ja: ['メイク直しは、テカりをおさえることが多い', 'パウダーをのせる、ティッシュでおさえる、など'], ko: ['화장을 고칠 때는 번들거림을 잡는 일이 많다', '파우더를 얹거나 티슈로 누르는 등'] },
-  { p: [0.82, 0.14, 0.35, 0.50],             ja: ['メイク直しは、乾きが気になってミストや乳液を足すことが多い', ''], ko: ['화장을 고칠 때는 건조해서 미스트나 로션을 덧바르는 일이 많다', ''] },
-  { p: [0.30, 0.15, 0.20, 0.80], g: 'react', ja: ['香りの強い化粧品は、肌に合わないことが多い', ''], ko: ['향이 강한 화장품은 피부에 안 맞는 일이 많다', ''] }
+  /* ── tz 이마·코 유분: 지성·복합성 ↑ ── */
+  { p: [0.15, 0.85, 0.78, null], g: 'tz',   ja: ['午後になると、おでこや鼻がテカってくる', ''], ko: ['오후가 되면 이마나 코가 번들거린다', ''] },
+  { p: [0.25, 0.78, 0.68, null], g: 'tz',   ja: ['ファンデーションが、夕方には小鼻のまわりでよれる', 'メイクをしない人は「わからない」を選んでください'], ko: ['저녁이면 콧볼 주변 파운데이션이 무너진다', "화장을 안 한다면 '모르겠다'를 골라 주세요"] },
+  { p: [0.15, 0.84, 0.76, null], g: 'tz',   ja: ['洗顔して1〜2時間たつと、おでこや鼻に皮脂が戻ってくる', ''], ko: ['세안하고 한두 시간 지나면 이마나 코에 다시 기름이 올라온다', ''] },
+  { p: [0.12, 0.80, 0.70, null], g: 'tz',   ja: ['朝起きたとき、おでこや鼻がべたついている', ''], ko: ['아침에 일어나면 이마나 코가 번들거린다', ''] },
+  /* ── ck 볼 유분: 지성 ↑ (복합성은 볼이 건조한 쪽) ── */
+  { p: [0.10, 0.80, 0.15, null], g: 'ck',   ja: ['午後になると、頬までテカってくる', ''], ko: ['오후가 되면 볼까지 번들거린다', ''] },
+  { p: [0.28, 0.72, 0.25, null], g: 'ck',   ja: ['鼻だけでなく、頬の毛穴も目立つ', ''], ko: ['코뿐 아니라 볼 모공도 눈에 띈다', ''] },
+  { p: [0.14, 0.85, 0.32, null], g: 'ck',   ja: ['夏は、おでこや鼻だけでなく顔全体がべたつく', ''], ko: ['여름에는 이마나 코뿐 아니라 얼굴 전체가 번들거린다', ''] },
+  { p: [0.14, 0.80, 0.22, null], g: 'ck',   ja: ['頬にこってりしたクリームを塗ると、重くてべたつく', ''], ko: ['볼에 꾸덕한 크림을 바르면 무겁고 끈적인다', ''] },
+  /* ── cd 볼 건조: 건성·복합성 ↑ ── */
+  { p: [0.84, 0.18, 0.70, null], g: 'cd',   ja: ['冬になると、口まわりや頬が粉をふくことがある', ''], ko: ['겨울이 되면 입 주변이나 볼에 각질이 하얗게 일어날 때가 있다', ''] },
+  { p: [0.76, 0.12, 0.56, null], g: 'cd',   ja: ['夏でも、頬は乾燥が気になる', ''], ko: ['여름에도 볼은 건조함이 신경 쓰인다', ''] },
+  { p: [0.86, 0.28, 0.76, null], g: 'cd',   ja: ['洗顔のあと、何もつけないでいると、頬がつっぱる', ''], ko: ['세안 후 아무것도 안 바르고 있으면 볼이 당긴다', ''] },
+  { p: [0.84, 0.15, 0.70, null], g: 'cd',   ja: ['頬は、さっぱりタイプの化粧水だけだと物足りない', ''], ko: ['볼은 산뜻한 토너만 바르면 뭔가 부족하다', ''] },
+  /* ── td 이마·코 건조: 건성 ↑ (복합성은 이마·코가 번들거리는 쪽) ── */
+  { p: [0.78, 0.25, 0.28, null], g: 'td',   ja: ['洗顔のあと、何もつけないでいると、おでこや鼻までつっぱる', ''], ko: ['세안 후 아무것도 안 바르고 있으면 이마나 코까지 당긴다', ''] },
+  { p: [0.75, 0.10, 0.15, null], g: 'td',   ja: ['冬は、おでこや鼻のあたりまでカサつく', ''], ko: ['겨울에는 이마나 코 주변까지 푸석해진다', ''] },
+  { p: [0.84, 0.12, 0.18, null], g: 'td',   ja: ['あぶらとり紙やティッシュで顔をおさえても、紙はほぼきれいなままだ', ''], ko: ['기름종이나 티슈로 얼굴을 눌러 봐도 종이가 거의 깨끗하다', ''] },
+  { p: [0.78, 0.14, 0.16, null], g: 'td',   ja: ['おでこや鼻にも、しっとりしたクリームを塗りたくなる', ''], ko: ['이마나 코에도 촉촉한 크림을 바르고 싶어진다', ''] },
+  /* ── zone 부위 차이: 복합성 ↑ ── */
+  { p: [0.12, 0.15, 0.86, null], g: 'zone', ja: ['おでこや鼻はべたつくのに、頬や口まわりは乾く', ''], ko: ['이마나 코는 번들거리는데 볼이나 입 주변은 건조하다', ''] },
+  { p: [0.25, 0.35, 0.80, null], g: 'zone', ja: ['メイク直しでテカりをおさえるのは、おでこと鼻くらいだ', 'メイクをしない人は「わからない」を選んでください'], ko: ['화장을 고칠 때 번들거림을 잡는 곳은 이마와 코 정도다', "화장을 안 한다면 '모르겠다'를 골라 주세요"] },
+  { p: [0.15, 0.18, 0.82, null], g: 'zone', ja: ['おでこや鼻と頬とで、スキンケアを変えたくなる', 'おでこや鼻はさっぱり、頬はしっとり、など'], ko: ['이마·코와 볼은 스킨케어를 다르게 하고 싶어진다', '이마·코는 산뜻하게, 볼은 촉촉하게 등'] },
+  /* ── even 부위 차이 없음: 건성·지성 ↑ (복합성 ↓) ── */
+  { p: [0.72, 0.70, 0.12, null], g: 'even', ja: ['べたつきや乾きの感じは、顔のどこでもだいたい同じだ', ''], ko: ['얼굴 어느 부위든 번들거리거나 건조한 정도가 대체로 비슷하다', ''] },
+  { p: [0.62, 0.62, 0.18, null], g: 'even', ja: ['メイクのくずれ方は、顔のどこでもだいたい同じだ', 'メイクをしない人は「わからない」を選んでください'], ko: ['화장은 얼굴 어디나 대체로 비슷하게 무너진다', "화장을 안 한다면 '모르겠다'를 골라 주세요"] },
+  { p: [0.72, 0.70, 0.28, null], g: 'even', ja: ['洗顔のあとの肌の感じは、おでこも頬もだいたい同じだ', ''], ko: ['세안 후 피부 느낌은 이마나 볼이나 대체로 비슷하다', ''] },
+  /* ── react 자극·성분: '그렇다'가 민감성 쪽인 문항 6개 ── */
+  { p: [0.20, 0.20, 0.20, 0.80], g: 'react',ja: ['新しい化粧品を使うと、ピリッと感じることが多い', ''], ko: ['새 화장품을 쓰면 따끔하게 느껴질 때가 많다', ''] },
+  { p: [0.40, 0.40, 0.40, 0.82], g: 'react',ja: ['季節の変わり目に、肌の調子がゆらぎやすい', ''], ko: ['환절기에는 피부 컨디션이 들쑥날쑥해진다', ''] },
+  { p: [0.30, 0.30, 0.30, 0.82], g: 'react',ja: ['日焼け止めや洗顔料は、「低刺激」「敏感肌用」と書かれたものを選ぶことが多い', ''], ko: ["선크림이나 세안제는 '저자극', '민감성 피부용'이라고 적힌 것을 고를 때가 많다", ''] },
+  { p: [0.25, 0.25, 0.25, 0.78], g: 'react',ja: ['アルコール入りの化粧水は、なるべく避けている', ''], ko: ['알코올이 든 토너는 되도록 피한다', ''] },
+  { p: [0.20, 0.20, 0.20, 0.76], g: 'react',ja: ['はじめて使うシートマスクは、まず短い時間で試す', ''], ko: ['처음 써 보는 마스크팩은 먼저 짧게만 붙여 본다', ''] },
+  { p: [0.22, 0.22, 0.22, 0.76], g: 'react',ja: ['香りの強い化粧品は、肌に合わないことが多い', ''], ko: ['향이 강한 화장품은 피부에 안 맞을 때가 많다', ''] },
+  /* ── easy 자극·성분: 거꾸로 묻는 문항 4개('그렇다'가 민감성에 불리) ── */
+  { p: [0.76, 0.76, 0.76, 0.18], g: 'easy', ja: ['はじめての化粧品でも、あまり気にせず顔全体に使いはじめる', ''], ko: ['처음 쓰는 화장품도 별 고민 없이 바로 얼굴 전체에 바른다', ''] },
+  { p: [0.68, 0.68, 0.68, 0.20], g: 'easy', ja: ['化粧品は、肌へのやさしさより、使い心地や香りで選ぶことが多い', ''], ko: ['화장품은 순한지보다 사용감이나 향을 보고 고를 때가 많다', ''] },
+  { p: [0.78, 0.78, 0.78, 0.28], g: 'easy', ja: ['マフラーやタートルネックが顔まわりにふれても、肌は平気なほうだ', ''], ko: ['목도리나 터틀넥이 얼굴 주변에 닿아도 피부는 괜찮은 편이다', ''] },
+  { p: [0.60, 0.60, 0.60, 0.15], g: 'easy', ja: ['旅行先では、ホテルに置いてある洗顔料や化粧水をそのまま使う', ''], ko: ['여행 가면 숙소에 비치된 세안제나 토너를 그대로 쓴다', ''] }
 ];
 var GAME = {
-  id: 'hada', minQ: 7, maxQ: 18, stopTop: 0.90, ordinal: false, feedback: false, variants: null,
+  id: 'hada', minQ: 7, maxQ: 18, stopTop: 0.95, ordinal: false, feedback: false, variants: null,
+  pickNear: 0.7,   // 정보이득이 최고값의 70% 이상인 문항 가운데서 무작위로 고른다(판마다 질문이 달라지게. 그래도 덜 뽑히는 문항은 있다)
+  // 한쪽 답 보류(08번 방 2026-12-31 19:40 · 2탄 v3, 6탄과 같은 값): 일찍 끝내려면 '그렇다'와 '아니다'가 각각 stopMinEach 번은 있어야 하고,
+  // '그렇다/아니다'가 oneSidedMin 개 이상인데 전부 한쪽이면(또는 oneSidedLong 개 이상인데 다른 쪽이 stopMinEach 에 못 미치면) 맞히지 않는다.
+  stopMinEach: 2, oneSidedMin: 6, oneSidedLong: 12,
   types: [{ key: 'D', color: '#E9B384' }, { key: 'O', color: '#8FC1A9' }, { key: 'C', color: '#B79CED' }, { key: 'S', color: '#FF9AA8' }],
   prior: [0.25, 0.25, 0.25, 0.25],
-  groups: { oil: { target: 1, cap: 2.4, sym: true }, dry: { target: 0, cap: 2.4, sym: true }, zone: { target: 2, cap: 2.4, sym: true }, react: { target: 3, cap: 2.4, sym: true } },
+  neutral: 3,   // 민감성은 다른 축: p 의 넷째 자리가 null 인 문항은 민감성과 나머지를 가르지 않는다
+  groups: {
+    tz: { target: 0, cap: 2.4, sym: true }, ck: { target: 1, cap: 2.4, sym: true },
+    cd: { target: 1, cap: 2.4, sym: true }, td: { target: 0, cap: 2.4, sym: true },
+    zone: { target: 2, cap: 2.4, sym: true }, even: { target: 2, cap: 2.4, sym: true },
+    react: { target: 3, cap: 3.6, sym: true }, easy: { target: 3, cap: 3.6, sym: true }
+  },
   questions: Q.map(function (q) { return { p: q.p, grp: q.g }; }),
   text: {
     ja: {
       brand: '肌タイプ当てゲーム', beta: '',
-      lead: '洗顔のあとや午後のテカり、メイクのくずれ方などに答えていくと、乾燥肌・脂性肌・混合肌・敏感肌のどれかを、さいごに1回だけ言い当てます。',
+      lead: '洗顔のあとの感じや午後のテカり、メイクのくずれ方などの質問に答えていくと、乾燥肌・脂性肌・混合肌・敏感肌のどれに近いかを、さいごに1回だけ当ててみます。',
       notes: ['肌の状態は季節で変わります。さいきんの感覚で答えてください。'],
       disclaimer: '※ 医療診断ではなくエンタメ用の推定です',
       resLabel: 'わたしの推定タイプは…', hashtag: '肌タイプ当てゲーム',
-      fits: 'よく選ばれるもの',
+      fits: 'このタイプ向けと言われるケア',
+      oneSidedNo: 'ほとんどの質問に「あてはまらない」と答えていたので、今回はしぼりきれませんでした。4つのタイプのどれにも、はっきりとは寄っていないのかもしれません。逆の内容の質問もまざっているので、よければもう一度ためしてみてください。',
+      lean: function (n) { return 'うるおいと皮脂のバランスは、' + n + '寄りのようです。'; },
       share: function (n) { return '洗顔後やメイク直しの「あるある」だけで、わたしの肌タイプを当ててみた。\n→ ' + n + '\n結果はエンタメ推定です'; },
       aff: function (n) { return n + '向けのスキンケアを見る'; },
       types: {
         D: { name: '乾燥肌', line: 'うるおいが逃げやすく、つっぱりを感じやすいタイプ。', chips: ['しっとり保湿', 'クリーム', 'ミルククレンジング'] },
-        O: { name: '脂性肌', line: '皮脂が出やすく、テカりやすいタイプ。', chips: ['さっぱり化粧水', '軽いジェル', '皮脂をおさえる下地'] },
+        O: { name: '脂性肌', line: '皮脂が出やすく、テカりやすいタイプ。', chips: ['さっぱり化粧水', '軽めのジェル', '皮脂をおさえる下地'] },
         C: { name: '混合肌', line: 'おでこや鼻はべたつき、頬は乾きやすいタイプ。', chips: ['部分ごとの使い分け', '軽めの乳液', '部分用パウダー'] },
         S: { name: '敏感肌', line: '刺激や季節の変化で、ゆらぎやすいタイプ。', chips: ['低刺激タイプ', 'シンプルな保湿', '少量から試す'] }
       },
@@ -430,24 +564,26 @@ var GAME = {
     },
     ko: {
       brand: '피부 타입 맞히기', beta: '',
-      lead: '세안 뒤의 느낌이나 오후의 번들거림, 화장이 무너지는 모양에 답하다 보면, 건성·지성·복합성·민감성 중 하나를 마지막에 딱 한 번 맞혀 봅니다.',
+      lead: '세안 후의 느낌, 오후의 번들거림, 화장이 무너지는 모습 같은 질문에 답하다 보면, 건성·지성·복합성·민감성 중 어느 쪽에 가까운지 마지막에 딱 한 번 맞혀 볼게요.',
       notes: ['피부 상태는 계절에 따라 달라져요. 요즘 느낌으로 답해 주세요.'],
       disclaimer: '※ 의학적 진단이 아닌 엔터테인먼트용 추정입니다',
-      resLabel: '제가 추정한 타입은…', hashtag: '피부타입맞히기',
-      fits: '많이 고르는 것',
+      resLabel: '나의 추정 타입은…', hashtag: '피부타입맞히기',
+      fits: '이 타입에 맞는다고들 하는 케어',
+      oneSidedNo: "거의 모든 질문에 '아니다'라고 답해서 이번에는 하나로 좁히지 못했어요. 네 타입 어느 쪽으로도 뚜렷하게 기울지 않은 것일 수 있어요. 서로 반대되는 질문도 섞여 있으니, 괜찮다면 한 번 더 해 보세요.",
+      lean: function (n) { return '유수분 밸런스는 ' + n + ' 쪽에 가까워 보여요.'; },
       share: function (n) { return '세안 뒤랑 화장 고칠 때 경험만으로 내 피부 타입을 맞혀 봤어요.\n→ ' + n + '\n결과는 재미로 보는 추정이에요'; },
       aff: function (n) { return n + ' 추천 스킨케어 보기'; },
       types: {
-        D: { name: '건성', line: '수분이 날아가기 쉽고 당김을 잘 느끼는 타입.', chips: ['촉촉한 보습', '크림', '밀크 클렌징'] },
-        O: { name: '지성', line: '피지가 잘 올라오고 번들거리기 쉬운 타입.', chips: ['산뜻한 토너', '가벼운 젤', '피지 잡는 베이스'] },
-        C: { name: '복합성', line: '이마와 코는 번들거리고 볼은 건조해지기 쉬운 타입.', chips: ['부위별로 나눠 바르기', '가벼운 로션', '부분용 파우더'] },
-        S: { name: '민감성', line: '자극이나 계절 변화에 쉽게 흔들리는 타입.', chips: ['저자극 제품', '단순한 보습', '소량부터 써 보기'] }
+        D: { name: '건성', line: '수분이 쉽게 날아가고 당김을 자주 느끼는 타입.', chips: ['촉촉한 보습', '크림', '클렌징 밀크'] },
+        O: { name: '지성', line: '피지가 잘 올라와 쉽게 번들거리는 타입.', chips: ['산뜻한 토너', '가벼운 젤', '피지 잡는 베이스'] },
+        C: { name: '복합성', line: '이마와 코는 번들거리고 볼은 쉽게 건조해지는 타입.', chips: ['부위별로 나눠 바르기', '가벼운 로션', '부분용 파우더'] },
+        S: { name: '민감성', line: '자극이나 계절 변화에 쉽게 흔들리는 타입.', chips: ['저자극 제품', '심플한 보습', '소량부터 써 보기'] }
       },
       q: Q.map(function (q) { return q.ko; })
     }
   }
 };
-if (!GAME.build) GAME.build = function () { return { types: GAME.types, prior: GAME.prior, questions: GAME.questions, groups: GAME.groups || {} }; };
+GAME.build = function () { return { types: GAME.types, prior: GAME.prior, questions: GAME.questions, groups: GAME.groups || {}, neutral: GAME.neutral }; };
 if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAME: GAME };
 </script>
 
@@ -455,25 +591,25 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
 (function () {
   'use strict';
 
-  /* 다섯 게임이 같이 쓰는 문구. 게임별 문구(제목·문항·타입 설명)는 GAME.text 에 있음 */
+  /* 시리즈 공용 문구. 게임별 문구(제목·문항·타입 설명)는 GAME.text 에 있음 */
   var COMMON = {
     ja: {
       start: 'はじめる',
-      meta: function (a, b) { return a + '〜' + b + '問、1〜2分で終わります。登録はいりません。'; },
+      meta: function (a, b) { return a + '〜' + b + '問、2分ほどで終わります。登録はいりません。'; },
       privacy: '答えはこの画面の中だけで計算し、送信も保存もしません。',
-      assump: '質問と計算に使う数値は、実データで学習する前の仮の初期値です。',
+      assump: '質問と、計算に使う数値は、実際のデータで調整する前の仮のものです。',
       pick: 'どちらであそびますか',
       gaugeCap: 'いまの見こみ（名前はさいごに明かします）',
       gaugeCapOrd: 'いまの見こみ（目もりはさいごに明かします）',
       max: function (n) { return '最大' + n + '問'; },
       yes: 'あてはまる', no: 'あてはまらない', unk: 'わからない',
       back: 'ひとつ前の質問にもどる',
-      suspense: 'さいごに1回だけ、当てます…',
+      suspense: 'さいごに1回だけ、当ててみます…',
       fits: 'なじみやすいと言われるもの',
-      runner: '最後まで迷った候補：',
-      barsTitle: '見こみの比べ', barsSub: '棒の長さだけで表しています。',
+      runner: 'さいごまで迷った候補：',
+      barsTitle: '見こみの比較', barsSub: '棒の長さだけで表しています。',
       decisiveTitle: '決め手',
-      decisive: function (q, a) { return '「' + q + '」に「' + a + '」と答えたところで、ぐっと傾きました。'; },
+      decisive: function (q, a) { return q + 'に「' + a + '」と答えたところで、ぐっと傾きました。'; },
       decisiveNone: '決め手になる答えはありませんでした。',
       chartTitle: '見こみのうつりかわり',
       chartStart: 'スタート', chartEnd: function (n) { return n + '問目'; }, chartMark: '決め手',
@@ -485,19 +621,20 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       copy: 'シェア文をコピーする', copied: 'コピーしました', copyFail: 'コピーできませんでした',
       card11: '画像カードを作る 1:1', card916: '画像カードを作る 9:16',
       retry: 'もう一度あそぶ', home: 'はじめの画面にもどる', review: '答えた質問を見る',
+      oneSidedText: '答えが「あてはまる」か「あてはまらない」のどちらかにかたよっていたので、今回はしぼりきれませんでした。逆の内容の質問もまざっています。よければ、ひとつずつ思い浮かべながら、もう一度ためしてみてください。',
       undecidedTitle: '今回は|決めきれませんでした',
-      undecidedText: '「わからない」が多かったり、見こみが並んだままだったりして、ひとつに絞れませんでした。答えられる質問だけでも選ぶと、当てられるようになります。',
+      undecidedText: '「わからない」が多かったり、見こみが並んだままだったりして、ひとつにしぼりきれませんでした。答えられる質問だけでも「あてはまる」か「あてはまらない」で答えると、当てやすくなります。',
       ad: '広告スペース（AdSense・承認前は無効）',
       modalTitle: '画像カード', modalSave: '画像を保存する', modalShare: '画像を共有する', modalClose: 'とじる',
       modalHint: '保存できないときは、画像を長押ししてください。'
     },
     ko: {
       start: '시작하기',
-      meta: function (a, b) { return a + '~' + b + '문항, 1~2분이면 끝나요. 가입은 필요 없어요.'; },
+      meta: function (a, b) { return a + '~' + b + '문항, 2분쯤이면 끝나요. 가입은 필요 없어요.'; },
       privacy: '답은 이 화면 안에서만 계산하고, 전송도 저장도 하지 않아요.',
-      assump: '문항과 계산에 쓰는 값은 실제 데이터로 학습하기 전의 초기 가정치입니다.',
+      assump: '문항과 계산에 쓰는 값은 실제 데이터로 학습하기 전의 초기 가정치예요.',
       pick: '어느 쪽으로 할까요',
-      gaugeCap: '지금의 기울기 (이름은 마지막에 공개해요)',
+      gaugeCap: '지금 기우는 쪽 (이름은 마지막에 공개해요)',
       gaugeCapOrd: '지금의 기울기 (눈금은 마지막에 공개해요)',
       max: function (n) { return '최대 ' + n + '문항'; },
       yes: '그렇다', no: '아니다', unk: '모르겠다',
@@ -505,13 +642,13 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       suspense: '마지막에 딱 한 번, 맞혀 볼게요…',
       fits: '잘 어울린다고 알려진 것',
       runner: '끝까지 고민한 후보: ',
-      barsTitle: '기울기 비교', barsSub: '막대 길이로만 보여 드려요.',
+      barsTitle: '어느 쪽으로 기울었나', barsSub: '막대 길이로만 보여 드려요.',
       decisiveTitle: '결정타',
-      decisive: function (q, a) { return "'" + q + "'에 '" + a + "'라고 답한 순간 확 기울었어요."; },
+      decisive: function (q, a) { return q + "에 '" + a + "'라고 답한 순간 확 기울었어요."; },
       decisiveNone: '결정타가 된 답은 없었어요.',
-      chartTitle: '기울기가 바뀐 흐름',
+      chartTitle: '질문마다 달라진 흐름',
       chartStart: '시작', chartEnd: function (n) { return n + '번째'; }, chartMark: '결정타',
-      chartAria: function (n) { return '기울기가 질문마다 움직인 흐름을 그린 꺾은선 그래프. 마지막에는 ' + n + '이(가) 가장 위.'; },
+      chartAria: function (n) { return '질문마다 어느 쪽으로 기울었는지 보여 주는 꺾은선 그래프. 마지막에는 ' + n + ' 쪽이 가장 위.'; },
       fbTitle: '맞았나요?', fbHit: '딱 맞아요', fbLow: '더 작아요', fbHigh: '더 커요',
       fbHitMsg: '와, 맞혔네요.', fbMissMsg: '아깝네요. 알려 주셔서 고마워요 (이 답은 전송도 저장도 하지 않아요).',
       affTitle: '추천', pr: '제휴 링크 · 광고', affSoon: ' (준비 중)',
@@ -519,18 +656,24 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       copy: '공유 문구 복사하기', copied: '복사했어요', copyFail: '복사하지 못했어요',
       card11: '이미지 카드 만들기 1:1', card916: '이미지 카드 만들기 9:16',
       retry: '다시 하기', home: '처음 화면으로 돌아가기', review: '답한 질문 보기',
+      oneSidedText: "답이 '그렇다'나 '아니다' 한쪽으로 몰려서 이번에는 하나로 좁히지 못했어요. 서로 반대되는 질문도 섞여 있어요. 하나씩 떠올려 보면서 한 번 더 해 보세요.",
       undecidedTitle: '이번에는 하나로 정하지 못했어요',
-      undecidedText: "'모르겠다'가 많거나 후보가 나란히 남아서 하나로 좁히지 못했어요. 답할 수 있는 질문만 골라도 맞힐 수 있게 됩니다.",
+      undecidedText: "'모르겠다'가 많거나 후보들이 비슷하게 남아서 하나로 좁히지 못했어요. 답할 수 있는 질문만이라도 '그렇다'나 '아니다'로 답하면 맞히기 쉬워져요.",
       ad: '광고 자리 (AdSense · 승인 전 비활성)',
       modalTitle: '이미지 카드', modalSave: '이미지 저장하기', modalShare: '이미지 공유하기', modalClose: '닫기',
       modalHint: '저장이 안 되면 이미지를 길게 눌러 주세요.'
     }
   };
 
-  var RULE = { minQ: GAME.minQ, maxQ: GAME.maxQ, stopTop: GAME.stopTop, minGain: GAME.minGain || 0.01 };
+  var RULE = { minQ: GAME.minQ, maxQ: GAME.maxQ, stopTop: GAME.stopTop, minGain: GAME.minGain || 0.01,
+    stopMinEach: GAME.stopMinEach || 0, oneSidedMin: GAME.oneSidedMin || 0, oneSidedLong: GAME.oneSidedLong || 0 };   // 뒤의 셋 = 한쪽 답 보류
   var state = { lang: 'ja', screen: 'start', variant: GAME.variants ? null : 'x', answers: [], cur: -1, perm: [], busy: false, card: null, model: null };
   var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var darkMode = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  // 보는 곳이 테마를 정해 주면(data-theme) 그것을 따르고, 아니면 기기 설정을 따른다. 나중에 바뀔 수 있어 그릴 때마다 확인한다
+  function darkMode() {
+    var themeAttr = document.documentElement.getAttribute('data-theme');
+    return themeAttr === 'dark' || (themeAttr !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+  }
 
   function C() { return COMMON[state.lang]; }
   function G() { return GAME.text[state.lang]; }
@@ -550,12 +693,22 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       if (a === '、' || a === '・') out += '|';
       else if (/[\u3041-\u3096]/.test(a) && !/[おごっ]/.test(a) && /[\u30A1-\u30FA\u4E00-\u9FFF0-9A-Za-z「（]/.test(b)) out += '|';
     }
+    // 자동 규칙이 낱말 한가운데에 넣은 자리는 지운다
+    NO_BREAK.forEach(function (w) { out = out.split(w).join(w.replace('|', '')); });
     return out;
   }
+  var NO_BREAK = ['あぶらとり|紙', 'もの|足', 'くずれ|方', '変わり|目', '日焼け|止', '使い|心', '洗い|流', '使い|分', 'ひとつ|前', 'さいごに|1', '当て|ゲーム', 'さっぱり|タイプ'];
   function plain(s) { return String(s).replace(/\|/g, ''); }
   function soft(s) { return state.lang === 'ja' ? esc(phrase(s)).replace(/\|/g, '<wbr>') : esc(plain(s)); }
   function r1(n) { return Math.round(n * 10) / 10; }
   function ansLabel(a) { var L = C(); return a === 'y' ? L.yes : a === 'n' ? L.no : L.unk; }
+  function quoteQ(q) {   // 문항을 따옴표로 감쌀 때, 문항 안에 이미 따옴표가 있으면 겹치지 않게 한다
+    if (state.lang === 'ja') return '「' + q.replace(/「/g, '『').replace(/」/g, '』') + '」';
+    return q.indexOf("'") >= 0 ? '"' + q + '"' : "'" + q + "'";
+  }
+  function say(msg) { var el = $('#sr'); if (el) { el.textContent = ''; el.textContent = msg; } }   // 화면 낭독기에만 들리는 알림
+  function verdictNow() { return HG.verdict(model(), state.answers, RULE); }   // 한쪽 답 보류까지 넣은 판정
+  function pickNext() { return HG.pick(model(), state.answers, null, GAME.pickNear); }
   function shuffle(n) {
     var p = [], i, j, t;
     for (i = 0; i < n; i++) p.push(i);
@@ -567,7 +720,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     function h(v) { return ('0' + Math.round(v * f).toString(16)).slice(-2); }
     return '#' + h(r) + h(g) + h(b);
   }
-  function edge(hex) { return darkMode ? hex : shade(hex, 0.82); }
+  function edge(hex) { return darkMode() ? hex : shade(hex, 0.82); }
 
   function model() { return state.model || (state.model = GAME.build(state.variant, state.lang)); }
   function typeName(i) { var t = model().types[i]; return t.name ? t.name[state.lang] : G().types[t.key].name; }
@@ -606,36 +759,53 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     return s + '</g></svg>';
   }
 
-  /* ── 광고: 설정이 비어 있으면 점선 자리만. 채우면 AdSense 스크립트를 한 번 불러 두 자리에 넣음 ── */
-  var adsReady = false;
+  /* ── 광고(결과 화면에만 두 자리): 설정이 비어 있으면 점선 자리만 보인다.
+        설정을 채우면: AdSense 스크립트는 타입이 나온 결과 화면이 처음 보일 때 한 번 부르고(시작·질문 화면에서는 광고 코드가 돌지 않음),
+        스크립트가 다 불러와진 뒤, 칸이 화면에 보이는 동안에, 칸마다 한 번만 요청한다.
+        숨겨진 칸(너비 0)에서 요청하면 반응형 광고가 크기를 정하지 못한다(AdSense 고객센터: "No slot size for availableWidth=0"). ── */
+  var adsLive = false, adScript = 0;   // adScript: 0 아직 안 부름 / 1 부르는 중 / 2 다 불러옴
   function initAds() {
-    var slots = [['ad-quiz', ADSENSE_SLOT_TOP], ['ad-result', ADSENSE_SLOT_BOTTOM]];
-    var live = !!ADSENSE_CLIENT_ID;
+    var slots = [['ad-top', ADSENSE_SLOT_TOP], ['ad-result', ADSENSE_SLOT_BOTTOM]];
     slots.forEach(function (s) {
       var el = $('#' + s[0]);
-      if (!(live && s[1])) { el.textContent = C().ad; el.className = 'ad' + (SHOW_EMPTY_SLOTS ? '' : ' off'); return; }
-      if (adsReady) return;
+      if (!(ADSENSE_CLIENT_ID && s[1])) { el.textContent = C().ad; el.className = 'ad' + (SHOW_EMPTY_SLOTS ? '' : ' off'); return; }
+      if (el.querySelector('ins')) return;   // 한 번 만든 광고 칸은 다시 만들지 않는다(언어를 바꿔도 그대로)
+      adsLive = true;
       el.className = 'ad live';
       el.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' + esc(ADSENSE_CLIENT_ID) +
         '" data-ad-slot="' + esc(s[1]) + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
     });
-    if (live && !adsReady && (ADSENSE_SLOT_TOP || ADSENSE_SLOT_BOTTOM)) {
-      adsReady = true;
+  }
+  function fillAds() {
+    if (!adsLive) return;
+    if (adScript === 0) {
+      adScript = 1;
       var sc = document.createElement('script');
       sc.async = true; sc.crossOrigin = 'anonymous';
       sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADSENSE_CLIENT_ID);
+      sc.onload = function () { adScript = 2; fillAds(); };
+      sc.onerror = function () { adScript = 0; if (sc.parentNode) sc.parentNode.removeChild(sc); };   // 못 불러왔으면 다음 결과 화면에서 다시
       document.head.appendChild(sc);
-      slots.forEach(function (s) { if (s[1]) (window.adsbygoogle = window.adsbygoogle || []).push({}); });
+      return;
     }
+    if (adScript !== 2) return;
+    [].forEach.call(document.querySelectorAll('.ad.live ins.adsbygoogle'), function (ins) {
+      if (ins.getAttribute('data-pushed') || !ins.getBoundingClientRect().width) return;
+      ins.setAttribute('data-pushed', '1');
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 광고 스크립트 쪽 오류는 게임을 멈추지 않게 */ }
+    });
   }
 
   /* ── 화면 전환 ── */
   function show(name) {
     state.screen = name;
     ['start', 'quiz', 'result'].forEach(function (s) { $('#s-' + s).hidden = s !== name; });
-    $('#ad-quiz').hidden = name !== 'quiz';
-    $('#ad-result').hidden = name !== 'result';
+    // 광고 자리는 타입이 나온 결과 화면에만. 보류 화면(내용이 거의 없는 화면)에는 두지 않는다
+    var adsOn = name === 'result' && !verdictNow().undecided;
+    $('#ad-top').hidden = !adsOn;
+    $('#ad-result').hidden = !adsOn;
     renderChrome();
+    if (adsOn) fillAds();
     window.scrollTo(0, 0);
   }
   function renderChrome() {
@@ -661,8 +831,8 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
   /* ── 시작 ── */
   function renderStart() {
     var L = C(), g = G(), html;
-    html = '<h1>' + esc(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
-      '<p class="lead">' + esc(g.lead) + '</p>';
+    html = '<h1 class="phr">' + soft(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
+      '<p class="lead phr">' + soft(g.lead) + '</p>';
     if (GAME.variants) {
       html += '<div class="pick" role="group" aria-label="' + esc(L.pick) + '"><p>' + esc(L.pick) + '</p><div class="two">' +
         GAME.variants.map(function (v) {
@@ -699,7 +869,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       '<div class="progress"><span><b id="q-num"></b></span><span>' + esc(L.max(RULE.maxQ)) + '</span></div>' +
       '<div class="pbar" aria-hidden="true"><i id="q-bar"></i></div>' +
       '<div class="gauge" aria-hidden="true">' + gauge + '</div>' +
-      '<div id="q-live" aria-live="polite"><h2 class="q phr" id="q-text" tabindex="-1"></h2><p class="hint" id="q-hint"></p></div>' +
+      '<div id="q-live"><h2 class="q phr" id="q-text" tabindex="-1"></h2><p class="hint" id="q-hint"></p></div>' +
       '<div class="choices" id="q-choices">' + choice('y', '○', '') + choice('n', '×', '') + choice('u', '？', 'choice-unk') + '</div>' +
       '<button type="button" class="link" data-act="back" id="q-back">' + esc(L.back) + '</button>';
     updateGauge();
@@ -723,7 +893,21 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) {
       b.disabled = false; b.classList.remove('picked');
     });
-    if (focus) $('#q-text').focus({ preventScroll: true });
+    if (focus) {
+      $('#q-text').focus({ preventScroll: true });
+      if ($('#q-text').getBoundingClientRect().top < 0) window.scrollTo(0, 0);   // 아래로 내려 둔 채 답했으면 다음 질문이 보이게
+    }
+  }
+  // 화면이 바뀐 직후의 두 번째 탭(시작·다시 하기를 두 번 누른 경우)이 첫 질문의 답으로 들어가지 않게 잠깐 잠근다
+  var LOCK_MS = 350;
+  function lockChoices() {
+    state.busy = true;
+    [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) { b.disabled = true; });
+    setTimeout(function () {
+      if (state.screen !== 'quiz') return;
+      state.busy = false;
+      [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) { b.disabled = false; });
+    }, LOCK_MS);
   }
   function answer(btn) {
     if (state.busy || state.screen !== 'quiz') return;
@@ -735,12 +919,14 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     var done = HG.shouldStop(model(), state.answers, RULE);
     $('#q-bar').style.width = (done ? 100 : state.answers.length / RULE.maxQ * 100) + '%';
     setTimeout(function () {
-      if (!done) { state.cur = HG.pick(model(), state.answers); state.busy = false; updateQuestion(true); return; }
+      if (!done) { state.cur = pickNext(); state.busy = false; updateQuestion(true); return; }
       // 마지막 답 뒤: 한 박자 쉬고 한 번만 단정
       $('#q-live').innerHTML = '<p class="suspense phr">' + soft(C().suspense) + '</p>';
       $('#q-choices').hidden = true; $('#q-back').hidden = true;
-      setTimeout(function () { state.busy = false; show('result'); renderResult(true); }, reducedMotion ? 0 : 900);
-    }, reducedMotion ? 0 : 420);
+      say(plain(C().suspense));
+      // 움직임 줄이기에서도 한 박자는 둔다(마지막 탭 직후에 결과 화면이 바로 뜨지 않게)
+      setTimeout(function () { state.busy = false; show('result'); renderResult(true); }, reducedMotion ? 600 : 900);
+    }, reducedMotion ? 250 : 420);
   }
   function back() {
     if (state.busy || !state.answers.length) return;
@@ -750,11 +936,14 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
   }
   function startGame() {
     if (!state.variant) return;
+    closeCard();
     state.answers = []; state.model = null; state.busy = false;
     state.perm = shuffle(model().types.length);
-    state.cur = HG.pick(model(), state.answers);
+    state.cur = pickNext();
     show('quiz');
     renderQuiz();
+    lockChoices();
+    $('#q-text').focus({ preventScroll: true });   // 첫 질문이 읽히게
   }
 
   /* ── 결과 ── */
@@ -807,20 +996,36 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
   function affHTML(v) {
     var L = C(), key = model().types[v.top].key, label = G().aff(typeName(v.top));
     var url = AFFILIATE_ENABLED && AFFILIATE_LINKS[state.lang] && AFFILIATE_LINKS[state.lang][key];
+    if (!/^https:\/\//.test(String(url || ''))) url = '';
     if (!url && !SHOW_EMPTY_SLOTS) return '';
     return '<section class="sec aff"><h2>' + esc(L.affTitle) + '</h2><p class="pr">' + esc(L.pr) + '</p>' +
       (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="sponsored nofollow noopener">' + esc(label) + '</a>'
            : '<p class="aff-empty">' + esc(label + L.affSoon) + '</p>') + '</section>';
   }
+  /* 다른 축의 타입(이 게임에서는 민감성)이 1위일 때: 나머지 타입 가운데 어느 쪽에 가까운지 한 줄 덧붙인다.
+     그 축 문항에 '그렇다/아니다'가 LEAN_MIN_INFORMED 개 이상이고, 한쪽이 LEAN_MIN_TOP 이상으로 앞설 때만. */
+  var LEAN_MIN_INFORMED = 3, LEAN_MIN_TOP = 0.6;
+  function leanInfo(v) {
+    var m = model(), u = m.neutral, i, k = 0, best = -1;
+    if (u == null || v.top !== u || !v.lean || !G().lean) return null;
+    for (i = 0; i < state.answers.length; i++) if (state.answers[i].a !== 'u' && m.questions[state.answers[i].q].p[u] == null) k++;
+    if (k < LEAN_MIN_INFORMED) return null;
+    for (i = 0; i < v.lean.length; i++) if (i !== u && (best < 0 || v.lean[i] > v.lean[best])) best = i;
+    return v.lean[best] >= LEAN_MIN_TOP ? best : null;
+  }
+  function leanHTML(v) {
+    var t = leanInfo(v);
+    return t == null ? '' : '<p class="runner lean">' + esc(G().lean(typeName(t))) + '</p>';
+  }
   function renderResult(animate) {
-    var L = C(), g = G(), m = model(), v = HG.verdict(m, state.answers), el = $('#s-result'), html;
+    var L = C(), g = G(), m = model(), v = verdictNow(), el = $('#s-result'), html;
     if (v.undecided) {
       el.className = '';
       el.innerHTML =
         '<p class="badge">' + esc(g.disclaimer) + '</p>' +
         '<h1 class="phr" tabindex="-1" id="res-h">' + soft(L.undecidedTitle) + '</h1>' +
-        '<p class="lead">' + esc(L.undecidedText) + '</p>' +
-        '<button type="button" class="btn btn-primary" data-act="start">' + esc(L.retry) + '</button>' +
+        '<p class="lead">' + esc(v.oneSided ? (v.side === 'n' && g.oneSidedNo ? g.oneSidedNo : L.oneSidedText) : L.undecidedText) + '</p>' +
+        '<button type="button" class="btn btn-primary retry" data-act="start">' + esc(L.retry) + '</button>' +
         reviewHTML();
       $('#res-h').focus({ preventScroll: true });
       return;
@@ -839,6 +1044,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       '<p class="res-line phr">' + soft(info ? info.line : g.line) + '</p>' +
       (info ? '<p class="fits">' + esc(g.fits || L.fits) + '</p><ul class="chips" role="list">' + info.chips.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
       (v.close ? '<p class="runner">' + esc(L.runner + typeName(v.second)) + '</p>' : '') +
+      leanHTML(v) +
 
       '<section class="sec"><h2>' + esc(L.barsTitle) + '</h2><p class="sub">' + esc(L.barsSub) + '</p>' +
       '<ol class="bars' + (rows.length > 5 ? ' dense' : '') + '" role="list">' + rows.map(function (t) {
@@ -854,7 +1060,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
         '<p class="fb-msg" id="fb-msg" role="status"></p></section>' : '') +
 
       '<section class="sec"><h2>' + esc(L.decisiveTitle) + '</h2><p>' +
-      esc(v.decisive ? L.decisive(plain(qText(v.decisive.q)[0]), ansLabel(v.decisive.a)) : L.decisiveNone) + '</p></section>' +
+      esc(v.decisive ? L.decisive(quoteQ(plain(qText(v.decisive.q)[0])), ansLabel(v.decisive.a)) : L.decisiveNone) + '</p></section>' +
 
       '<section class="sec"><h2>' + esc(L.chartTitle) + '</h2>' + chartSVG(v) + '</section>' +
 
@@ -886,16 +1092,18 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
   function toast(msg) {
     var t = $('#toast');
     t.textContent = msg; t.hidden = false;
+    say(msg);
     clearTimeout(toast.timer);
     toast.timer = setTimeout(function () { t.hidden = true; }, 1800);
   }
   function copyText() {
-    var L = C(), v = HG.verdict(model(), state.answers), url = pageUrl();
+    var L = C(), v = verdictNow(), url = pageUrl();
     var text = shareBody(v) + (url ? '\n' + url : '');
     function fallback() {
       var ta = document.createElement('textarea');
       ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) { /* 선택 범위를 못 정하는 브라우저는 select() 결과대로 */ }
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       document.body.removeChild(ta);
@@ -1013,14 +1221,15 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     cv.setAttribute('data-safe-bottom', String(safeBot));
     return cv;
   }
-  function openCard(fmt) {
-    var L = C(), v = HG.verdict(model(), state.answers);
+  function openCard(fmt, btn) {
+    var L = C(), v = verdictNow();
     if (v.undecided) return;
     var cv = drawCard(fmt, v);
     var name = GAME.id + '-' + model().types[v.top].key.toLowerCase() + '-' + fmt + '.png';
+    var my = ++cardSeq, opener = btn || document.activeElement;
     cv.toBlob(function (blob) {
-      if (!blob) return;
-      closeCard();
+      if (!blob || my !== cardSeq || state.screen !== 'result') return;
+      closeCard(); cardSeq = my;
       var url = URL.createObjectURL(blob);
       var file = null;
       try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
@@ -1037,13 +1246,18 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
         '<button type="button" class="btn" data-act="card-close" id="card-close">' + esc(L.modalClose) + '</button>' +
         '<p class="hint">' + esc(L.modalHint) + '</p></div>';
       md.hidden = false;
+      cardOpener = opener; $('.app').inert = true;   // 창이 떠 있는 동안 뒤 화면은 초점·낭독 대상에서 뺀다
       $('#card-close').focus({ preventScroll: true });
     }, 'image/png');
   }
+  var cardSeq = 0, cardOpener = null;
   function closeCard() {
-    var md = $('#modal');
+    var md = $('#modal'), wasOpen = !md.hidden, back = cardOpener;
+    cardSeq++; cardOpener = null;
     if (state.card) { URL.revokeObjectURL(state.card.url); state.card = null; }
     md.hidden = true; md.innerHTML = '';
+    $('.app').inert = false;
+    if (wasOpen && back && back.focus && document.contains(back) && state.screen === 'result') back.focus({ preventScroll: true });   // 눌렀던 버튼으로 초점을 돌려준다
   }
   function shareCard() {
     if (!state.card || !state.card.file || !navigator.share) return;
@@ -1055,15 +1269,15 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) { if (e.target === $('#modal')) closeCard(); return; }
     var act = el.getAttribute('data-act');
-    if (act === 'lang') { if (el.getAttribute('data-lang') !== state.lang && !state.busy) { state.lang = el.getAttribute('data-lang'); closeCard(); render(); } }
+    if (act === 'lang') { if (el.getAttribute('data-lang') !== state.lang && !state.busy) { state.lang = el.getAttribute('data-lang'); closeCard(); render(); el.focus({ preventScroll: true }); } }
     else if (act === 'variant') { state.variant = el.getAttribute('data-v'); state.model = null; renderStart(); }
     else if (act === 'start') startGame();
-    else if (act === 'home') { state.answers = []; show('start'); renderStart(); }
+    else if (act === 'home') { state.answers = []; state.model = null; show('start'); renderStart(); }
     else if (act === 'ans') answer(el);
     else if (act === 'back') back();
     else if (act === 'fb') feedback(el.getAttribute('data-f'));
     else if (act === 'copy') copyText();
-    else if (act === 'card') openCard(el.getAttribute('data-fmt'));
+    else if (act === 'card') openCard(el.getAttribute('data-fmt'), el);
     else if (act === 'card-close') closeCard();
     else if (act === 'card-share') shareCard();
   });
