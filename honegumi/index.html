@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ほねぐみ当てゲーム</title>
+<meta name="description" content="鎖骨や手首のつくり、服のなじみ方の質問に答えると、ストレート・ウェーブ・ナチュラルのどのタイプかを当てるあそびです。">
+<meta name="google-adsense-account" content="ca-pub-1329607295886538">
+<link rel="canonical" href="https://atete.top/honegumi/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="atete.top">
+<meta property="og:url" content="https://atete.top/honegumi/">
+<meta property="og:title" content="ほねぐみ当てゲーム">
+<meta property="og:description" content="鎖骨や手首のつくり、服のなじみ方の質問に答えると、ストレート・ウェーブ・ナチュラルのどのタイプかを当てるあそびです。">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#FFF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131A" media="(prefers-color-scheme: dark)">
+<script id="config">
+"use strict";
+/* =====================================================================
+   광고·제휴 설정 (v3)
+
+   [광고] 세 값을 비워 두면 광고는 꺼져 있습니다. 이때는 결과 화면에 점선 자리만 보이고,
+   아래 CSP가 스크립트·이미지·데이터 요청이 밖으로 나가는 것을 막습니다 (링크를 눌러 이동하는 것은 막지 않습니다).
+   애드센스 승인 뒤 게시자 ID와 광고 단위 ID를 넣으면 그 자리에 광고가 켜집니다.
+   켜기 전에 필요한 것: 공개 도메인 배포, 애드센스 승인, ads.txt, 양규 님 확인.
+     ADSENSE_CLIENT_ID   예) "ca-pub-0000000000000000"
+     ADSENSE_SLOT_TOP    결과 화면 맨 위 (높이 100px 가로형, 언어 버튼과 28px 띄움)
+     ADSENSE_SLOT_BOTTOM 결과 화면 맨 아래 ('처음부터 다시' 버튼과 36px 띄움)
+   시작 화면과 질문 화면에는 광고를 두지 않습니다 (잘못 누르는 일 방지).
+   애드센스 계정에서 '자동 광고'를 켜면 Google이 질문 화면에도 광고를 넣을 수 있으니 꺼 두세요.
+   켤 때 함께 볼 것: 광고를 켜면 CSP가 빠지고 Google 스크립트가 이 페이지 안에서 실행됩니다.
+   시작 화면의 '답은 어디에도 저장하거나 보내지 않아요' 문구, 개인정보 안내, 동의 배너가 필요한 지역,
+   검색 노출을 막는 robots noindex 메타를 그때 다시 확인하세요.
+
+   [제휴] AFFILIATE_ENABLED가 false이거나 그 타입의 주소가 비어 있으면 링크는 만들어지지 않고,
+   결과 화면에 '준비 중' 점선 자리만 보입니다. 켜면 결과 타입에 맞는 주소 하나가
+   '광고·제휴 링크' 표시와 함께 버튼으로 나옵니다. 주소는 https:// 로 시작해야 합니다.
+   켜기 전에 필요한 것: 제휴 프로그램 가입, 광고 표시 문구 확인, 양규 님 확인.
+   ===================================================================== */
+const ADSENSE_CLIENT_ID = "";
+const ADSENSE_SLOT_TOP = "";
+const ADSENSE_SLOT_BOTTOM = "";
+const SHOW_AD_PLACEHOLDER = true;         // false로 바꾸면 광고가 꺼진 동안 점선 자리도 숨깁니다
+const AFFILIATE_ENABLED = false;
+const AFFILIATE_LINKS = {                 // 언어·타입별 주소 (S 스트레이트 / W 웨이브 / N 내추럴)
+  ja: { S: "", W: "", N: "" },
+  ko: { S: "", W: "", N: "" }
+};
+const SHOW_AFFILIATE_PLACEHOLDER = true;  // false로 바꾸면 제휴가 꺼진 동안 점선 자리도 숨깁니다
+
+const ADS = (() => {
+  const slot = v => /^\d{6,20}$/.test(v) ? v : "";
+  const top = slot(ADSENSE_SLOT_TOP), bottom = slot(ADSENSE_SLOT_BOTTOM);
+  return { on: /^ca-pub-\d{10,20}$/.test(ADSENSE_CLIENT_ID) && !!(top || bottom), top, bottom, ready: false, failed: false };
+})();
+if (!ADS.on && (ADSENSE_CLIENT_ID || ADSENSE_SLOT_TOP || ADSENSE_SLOT_BOTTOM)) console.warn("광고 설정 값의 형식이 맞지 않아 광고가 꺼져 있습니다.");
+if (!ADS.on) {
+  const m = document.createElement("meta");
+  m.httpEquiv = "Content-Security-Policy";
+  m.content = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'";
+  document.head.appendChild(m);
+}
+</script>
+<style>
+:root{
+  /* Layout: one 480px column. Cream page, lavender controls. The three type colours are used only
+     on the start-screen legend and on the result, always next to the type's name; never during the questions. */
+  --bg:#FFF8F3; --card:#FFFFFF; --ink:#2B2230; --sub:#6A5E70; --line:#E6DAE2;
+  --lav:#B79CED; --lav-deep:#5A3DA8; --lav-soft:#F0E9FC; --on-lav:#2B2230; --dash:#8E8592;
+  --edge:#8E8592; --bar:#8466D2;   /* 버튼 테두리와 진행 막대: 바탕과 3:1 이상 */
+  --radius:16px;
+  --font-ja:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --font-ko:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#17131A; --card:#231C29; --ink:#F6EEF5; --sub:#BBAFC1; --line:#3D3345;
+    --lav-deep:#CFBBF8; --lav-soft:#2D2439; --dash:#8C8292;
+    --edge:#8C8292; --bar:#B79CED;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17131A; --card:#231C29; --ink:#F6EEF5; --sub:#BBAFC1; --line:#3D3345;
+  --lav-deep:#CFBBF8; --lav-soft:#2D2439; --dash:#8C8292;
+  --edge:#8C8292; --bar:#B79CED;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;font-family:var(--font-ja);overflow-wrap:anywhere}
+:lang(ja) body,[lang="ja"]{font-family:var(--font-ja);word-break:normal;line-break:strict}
+:lang(ko) body,[lang="ko"]{font-family:var(--font-ko);word-break:keep-all}
+[hidden]{display:none!important}
+.ph{display:inline-block}
+.app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;padding:12px 20px 24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:700;font-size:14px;line-height:1.3;min-width:0}
+.lang{display:flex;flex:none;border:1.5px solid var(--edge);border-radius:999px;padding:3px;background:var(--card)}
+.lang button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 12px;touch-action:manipulation;border-radius:999px;cursor:pointer;white-space:nowrap}
+.lang button[aria-pressed="true"]{background:var(--lav);color:var(--on-lav)}
+main{flex:1;padding-top:18px;display:flex;flex-direction:column}
+h1,h2,p,ol{margin:0}
+h1,h2{line-height:1.35;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:28px;font-weight:800}
+h2{font-size:22px;font-weight:700}
+h2.sec{font-size:16px;font-weight:700;margin-bottom:10px;letter-spacing:0}
+h1:focus,h2:focus{outline:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+.sub{color:var(--sub);font-size:15px}
+.small{color:var(--sub);font-size:13px;line-height:1.6}
+.badge{display:inline-block;font-size:13px;font-weight:600;color:var(--ink);background:var(--lav-soft);border-radius:999px;padding:5px 12px;line-height:1.5}
+.stack{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:12px 18px;border-radius:var(--radius);border:1.5px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:600;line-height:1.4;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn:active{background:var(--lav-soft);border-color:var(--lav)}
+.btn.primary{background:var(--lav);border-color:var(--bar);color:var(--on-lav);font-weight:700}
+.btn.primary:active{background:#A487E3;border-color:#A487E3}
+.btn.quiet{color:var(--sub)}
+.btn[aria-pressed="true"]{border-color:var(--lav-deep);background:var(--lav-soft)}
+@media (hover:hover){.btn:hover{border-color:var(--lav-deep)}}
+.text{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.enter{animation:enter .35s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+
+/* start */
+.trio{display:grid;gap:0;margin:22px 0 24px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:6px 16px}
+.trio .row{display:flex;align-items:center;gap:14px;padding:10px 0}
+.trio .row + .row{border-top:1px solid var(--line)}
+.trio svg{flex:none;width:96px;height:26px}
+.trio b{font-size:16px}
+.mark-under{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mark-over{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+
+/* quiz */
+.count{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.count .max{font-weight:500;font-size:13px}
+.prog{height:6px;border-radius:999px;background:var(--line);margin:8px 0 22px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--bar);border-radius:999px}
+.qcard{min-height:132px;margin-bottom:18px}
+.qcard .small{margin-top:8px;font-size:14px}
+.under{display:flex;justify-content:flex-start;min-height:44px;margin-top:6px}
+.meter{margin-top:18px;padding:14px 16px 12px;border-radius:var(--radius);background:var(--lav-soft)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;height:72px;align-items:end}
+.col{height:100%;display:flex;align-items:flex-end;border-bottom:2px solid var(--bar)}
+.fill{width:100%;height:33.3%;background:var(--bar);border-radius:8px 8px 0 0;transition:height .55s cubic-bezier(.2,.8,.2,1)}
+.qm{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;font-size:13px;font-weight:700;color:var(--sub);margin-top:4px}
+.status{margin-top:6px;text-align:center;font-size:13px;color:var(--sub);min-height:1.6em}
+
+/* result */
+.lead{font-size:16px;color:var(--sub);margin:14px 0 2px}
+.type{font-size:52px;font-weight:800;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+.type small{font-size:20px;font-weight:700;margin-left:6px;letter-spacing:0}
+.band{display:block;width:100%;height:auto;margin:10px 0 14px}
+.band .mark-under{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1s .15s ease-out backwards}
+.band .mark-over{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1s .35s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:1}}
+.desc{font-size:17px;font-weight:600;text-wrap:balance}
+.block{margin-top:30px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px}
+.react .panel:focus{outline:none}
+.react .btns{display:grid;gap:8px;margin-top:10px}
+.react .btn{min-height:48px;font-size:15px}
+.decisive .q{color:var(--sub);font-size:14px}
+.decisive .a{font-size:18px;font-weight:700;margin:2px 0 8px}
+.bars{display:grid;gap:14px}
+.bar .name{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:6px}
+.bar .name svg{flex:none;width:44px;height:14px}
+.bar .chip{font-size:12px;font-weight:700;background:var(--lav);color:var(--on-lav);border-radius:999px;padding:1px 9px}
+.bar .track{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar .track i{display:block;height:100%;border-radius:999px;border:1.5px solid var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:600;margin-bottom:8px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key svg{flex:none;width:40px;height:14px}
+.plot svg{display:block;width:100%;height:auto}
+.plot text{font-size:12px;fill:var(--sub);font-family:inherit}
+.log{margin-top:10px;font-size:14px}
+.log summary{display:flex;align-items:center;min-height:44px;color:var(--sub);text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}
+.log summary::-webkit-details-marker{display:none}
+.log summary::before{content:"+";display:inline-block;width:1.2em;font-weight:700;text-decoration:none}
+.log[open] summary::before{content:"−"}
+.log ol{list-style:none;padding:0;display:grid;gap:0}
+.log li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.log .n{color:var(--sub);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.log .qa{color:var(--ink);font-size:13px;line-height:1.55}
+.log .ans{font-size:13px;font-weight:700;white-space:nowrap}
+.log .ans.unsure{font-weight:500;color:var(--sub)}
+.aff{display:grid;gap:8px;border-radius:var(--radius);padding:16px;border:1.5px solid var(--line);background:var(--card)}
+.aff .pr{justify-self:start;font-size:12px;font-weight:700;color:var(--ink);border:1.5px solid var(--dash);border-radius:6px;padding:1px 8px;line-height:1.5}
+.aff .what{font-size:15px;font-weight:600}
+.aff.soon{border:2px dashed var(--dash);background:none;color:var(--sub)}
+.aff.soon .what{font-size:13px;font-weight:500}
+.aff .btn{margin-top:4px}
+.nw{white-space:nowrap}
+.sharetext{font-size:14px;line-height:1.7;padding:12px 14px;border-radius:12px;background:var(--lav-soft);margin-bottom:10px;-webkit-user-select:all;user-select:all}
+.msg{min-height:1.6em;margin-top:8px;font-size:13px;color:var(--sub);text-align:center}
+.shape{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.shape .btn{min-height:44px;font-size:14px}
+.cardimg{display:block;width:100%;height:auto;border-radius:12px;border:1.5px solid var(--line);margin:0 auto 12px;background:#FFF8F3}
+.cardimg.tall{width:62%}
+.ad{margin-top:36px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed var(--dash);border-radius:12px;color:var(--sub);font-size:13px;line-height:1.5;text-align:center;padding:12px;overflow:hidden}
+.ad.top{margin:28px 0 0;min-height:100px}
+.ad.live{display:block;border:0;border-radius:0;padding:0;overflow:visible}
+footer{margin-top:28px;font-size:12px;color:var(--sub);line-height:1.7}
+footer p + p{margin-top:4px}
+@media (max-width:374px){.type{font-size:44px} .type small{font-size:17px;margin-left:4px}}
+@media (max-width:359px){
+  .app{padding-left:16px;padding-right:16px}
+  h1{font-size:25px} h2{font-size:20px} .type{font-size:40px}
+  .lang button{padding:0 9px}
+  .trio svg{width:80px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand" id="brand"></div>
+    <div class="lang" role="group" aria-label="言語 / 언어">
+      <button type="button" data-lang="ja" lang="ja">日本語</button>
+      <button type="button" data-lang="ko" lang="ko">한국어</button>
+    </div>
+  </header>
+  <aside class="ad top" id="adTop" hidden></aside>
+  <main>
+    <div id="view"></div>
+    <section class="meter" id="meter" hidden>
+      <div class="cols" id="cols" aria-hidden="true">
+        <div class="col"><div class="fill"></div></div>
+        <div class="col"><div class="fill"></div></div>
+        <div class="col"><div class="fill"></div></div>
+      </div>
+      <div class="qm" aria-hidden="true"><span>?</span><span>?</span><span>?</span></div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <aside class="ad" id="adBottom" hidden></aside>
+  <footer id="foot"></footer>
+</div>
+
+<script id="engine">
+"use strict";
+/* =====================================================================
+   ENGINE (v3) — DOM을 쓰지 않는 순수 함수. 테스트 스크립트가 이 블록만 떼어 실행합니다.
+
+   [이 파일의 자리]
+   골격타입맞히기_claude_v1.html(10문항 고정 순서)을 넓힌 판입니다.
+   같은 폴더의 골격타입맞히기_claude_v2.html(다섯 게임 공용 틀로 만든 판)과는 따로 만든 구현이라 v3로 올립니다.
+   v2와 다른 점: '그렇다'가 각 타입을 가리키는 문항 수를 비슷하게 맞춰 한쪽으로 치우친 답에 덜 쏠리게 했고,
+   전부 '그렇다'(또는 '아니다')면 타입을 말하지 않으며, 한 문항에 두 가지를 묻지 않도록 문구를 나눴고,
+   광고 자리를 결과 화면에만 두었습니다.
+
+   [v1과 달라진 점]
+   질문 풀 10개 → 30개. 정해진 순서 대신, 답할 때마다 '지금 가장 많이 좁혀 줄 질문'을 골라 묻습니다.
+   한 판은 MIN_QUESTIONS~MAX_QUESTIONS문항이고, 충분히 좁혀지면 일찍 끝납니다.
+   감쇠와 상한은 내추럴 묶음 하나에서 모든 묶음(group)으로 넓혔습니다.
+   전부 '그렇다'(또는 전부 '아니다')로만 답하면 타입을 말하지 않습니다.
+
+   [가정치 안내]
+   QUESTIONS의 p는 "그 타입인 사람이 '그렇다'고 답할 확률"을 [S, W, N] 순서로 적은 초기 가정치입니다.
+   조사 자료에서 나온 값이 아니며, 실제 응답 데이터로 검증하기 전 버전입니다.
+   어느 타입 쪽 문항인지(방향)만 아래 자료를 따랐고, 숫자는 제가 정했습니다.
+     - 뼈·관절: 일본 잡지의 자가 체크표 (MAQUIA 2024년 3월, BAILA 2022년 8월호)
+     - 어색한 옷·어울리는 옷: 現代ビジネス 2016년 글(골격스타일협회 대표)의 타입별 목록
+     - 니트·목선·무늬 크기: 三越伊勢丹 온라인스토어의 타입별 니트 고르기 안내
+     - 손목시계·신발: Oggi 기사 두 편
+   숫자는 다음 조건으로 골랐습니다. 아무렇게나(그렇다/아니다 반반) 답하면 세 타입이 약 1/3씩 나오고,
+   '그렇다'나 '아니다' 쪽으로 치우쳐 답해도 한 타입으로 크게 쏠리지 않을 것.
+   그래서 타입마다 '그렇다'가 그 타입을 가리키는 문항 수를 비슷하게 맞췄고(S 12, W 11, N 11),
+   옷 문항의 값은 뼈·관절 문항보다 덜 벌려 두었습니다 (옷이 어울린다는 느낌은 사람마다 기준이 다르므로).
+   가슴 위치·엉덩이 모양·상체 두께·몸무게·목 길이·허리둘레 문항은 넣지 않았습니다.
+   가방과 목걸이 길이는 타입별 근거 자료를 찾지 못해 넣지 않았습니다.
+
+   [계산]
+   '그렇다' → log p, '아니다' → log(1−p), '모르겠다' → 0 (확률이 변하지 않음).
+   같은 묶음(group)의 문항은 답이 함께 움직이기 쉬우므로, 그 묶음에서 '그렇다/아니다'가 나온
+   차례대로 GROUP_DECAY를 곱하고, 묶음 하나가 어느 타입을 다른 타입보다 앞세우는 폭을
+   GROUP_CAP(로그 단위)으로 묶습니다. joint 묶음(반지·무릎뼈·힘줄·손 크기)은 v1의 내추럴 묶음과 같고,
+   감쇠 값(1.00/0.90/0.85/0.80)과 상한 2.4도 방에서 정한 그대로입니다.
+   v1과 달리 '아니다'에도 같은 감쇠와 상한을 적용합니다.
+
+   [질문 고르기]
+   남은 질문마다 '그렇다/아니다'를 들었을 때 줄어들 불확실성의 기댓값(기대 정보량)을 계산해 큰 것부터 묻습니다.
+   뼈·관절 문항은 조금 앞세우고(BONE_BOOST), '모르겠다'가 나온 묶음의 질문은 뒤로 미룹니다(UNSURE_PENALTY).
+   판마다 질문이 달라지도록 상위 후보 가운데 무작위로 고릅니다.
+   한쪽 답만 이어질 때는 앞선 타입이라면 반대로 답할 질문을 먼저 묻습니다(PROBE_AFTER).
+   ===================================================================== */
+const TYPES = ["S", "W", "N"];
+
+const CONFIG = {
+  MIN_QUESTIONS: 7,          // 이보다 적게 묻고는 끝내지 않습니다
+  MAX_QUESTIONS: 18,         // 한 판에 묻는 질문의 상한 ('모르겠다'도 한 문항으로 셉니다)
+  STOP_PROB: 0.95,           // MIN_QUESTIONS 뒤, 1위 확률이 이 값 이상이면 일찍 끝냅니다
+  STOP_MIN_INFORMATIVE: 6,   //   단, '그렇다/아니다'가 합쳐서 이만큼은 있어야 하고
+  MIN_GAIN: 0.01,            // 남은 질문 가운데 가장 나은 것의 기대 정보량(bit)이 이보다 작아도 일찍 끝냅니다
+  STOP_MIN_EACH: 2,          // 일찍 끝내려면 '그렇다'와 '아니다'가 각각 이만큼은 있어야 합니다 (한쪽으로만 누르는 경우 대비)
+  PROBE_AFTER: 3,            // '그렇다/아니다'가 이만큼 쌓였는데 한쪽이 STOP_MIN_EACH에 못 미치면, 앞선 타입이라면 그 반대로 답할 질문부터 묻습니다
+  GROUP_DECAY: [1.00, 0.90, 0.85, 0.80],
+  GROUP_CAP: 2.4,
+  PICK_FIRST: 2,             // 처음 몇 문항은
+  PICK_TOP: 6,               //   기대 정보량 상위 몇 개 가운데 무작위로 고릅니다 (판마다 시작이 달라지게)
+  PICK_NEAR: 0.6,            // 그 뒤로는 최고값의 이 비율 이상인 질문 가운데 무작위로 고릅니다
+  UNSURE_PENALTY: 0.5,       // '모르겠다'가 나온 묶음의 남은 질문은 뒤로 미룹니다
+  BONE_BOOST: 1.2,           // 뼈·관절 문항(kind: "bone")은 눈으로 확인할 수 있는 사실이라, 비슷하면 먼저 묻습니다
+  MIN_INFORMATIVE: 3,        // '그렇다/아니다'가 이보다 적으면 맞히지 않고 보류
+  MIN_TOP: 0.40,             // 1위 확률이 이보다 낮으면(셋이 거의 비슷하면) 맞히지 않고 보류
+  ONE_SIDED_MIN: 6,          // '그렇다/아니다'가 이만큼 있는데 전부 한쪽뿐이면 맞히지 않고 보류
+  ONE_SIDED_LONG: 12,        //   이만큼 있는데 다른 쪽 답이 STOP_MIN_EACH에도 못 미쳐도 보류 (17번 '그렇다'에 '아니다' 한 번 같은 경우)
+  SCATTERED_MIN: 12,         // '그렇다/아니다'가 이만큼 있는데도 셋이 비슷하면 "답이 여러 타입으로 갈렸다"고 알림
+  CLOSE_MARGIN: 0.15,        // 1위와 2위 차이가 이보다 작으면 "2위 요소도 있어 보인다"를 덧붙임
+  DECISIVE_MIN: 0.005        // 결정타로 인정하는 최소 변화
+};
+
+/* p = [S, W, N] (초기 가정치). group = 답이 함께 움직이기 쉬운 문항 묶음. kind: "bone" = 뼈·관절 문항 */
+const QUESTIONS = [
+  /* ---- 뼈·관절 (v1의 여섯 문항, 값도 v1 그대로) ---- */
+  { id: "clavicle",     group: "clav", kind: "bone", p: [0.18, 0.70, 0.78] }, // 쇄골이 또렷하다 → 스트레이트를 낮추고 웨이브·내추럴을 함께 올림
+  { id: "wrist",        group: "wrist", kind: "bone", p: [0.73, 0.18, 0.29] }, // 손목이 동그랗다 → 스트레이트, 납작하면 웨이브
+  { id: "ring",         group: "joint", kind: "bone", p: [0.22, 0.26, 0.68] }, // 마디가 굵어 반지가 돈다 → 내추럴
+  { id: "knee",         group: "joint", kind: "bone", p: [0.24, 0.30, 0.70] }, // 무릎뼈·복사뼈가 도드라진다 → 내추럴
+  { id: "tendon",       group: "joint", kind: "bone", p: [0.24, 0.28, 0.68] }, // 손등·목의 힘줄이 잘 보인다 → 내추럴
+  { id: "hand",         group: "joint", kind: "bone", p: [0.26, 0.30, 0.70] }, // 키에 비해 손이 크다 → 내추럴
+  /* ---- 옷 경험 (v1의 네 문항) ---- */
+  { id: "blouse",       group: "decor",    p: [0.66, 0.22, 0.28] }, // 얇고 부드러운 블라우스가 어색 → 스트레이트
+  { id: "vneck",        group: "basic",    p: [0.24, 0.66, 0.26] }, // 장식 없는 심플한 옷만 입으면 허전 → 웨이브
+  { id: "tight",        group: "fit",      p: [0.22, 0.20, 0.66] }, // 몸에 딱 붙는 옷이 어색 → 내추럴
+  { id: "hair",         group: "hair",     p: [0.24, 0.62, 0.24] }, // 짧은 머리·묶은 머리가 밋밋 → 웨이브
+  /* ---- v1 뒤에 더한 스무 문항 ---- */
+  { id: "tee",          group: "basic",    p: [0.68, 0.26, 0.36] }, // 무지·줄무늬 티셔츠 한 장으로도 단정 → 스트레이트
+  { id: "jacket",       group: "tailored", p: [0.68, 0.32, 0.24] }, // 테일러드 재킷이 어울림 → 스트레이트
+  { id: "crease",       group: "tailored", p: [0.68, 0.26, 0.30] }, // 앞주름 잡힌 슬랙스가 어울림 → 스트레이트
+  { id: "vline",        group: "neck",     p: [0.68, 0.26, 0.30] }, // 라운드넥보다 브이넥이 더 깔끔 → 스트레이트
+  { id: "loafer",       group: "shoe",     p: [0.66, 0.28, 0.28] }, // 로퍼 → 스트레이트
+  { id: "tunic",        group: "waist",    p: [0.68, 0.22, 0.32] }, // 허리선이 높게 잡힌 원피스가 어색 → 스트레이트
+  { id: "fineknit",     group: "knit",     p: [0.66, 0.54, 0.20] }, // 촘촘하고 얇은 니트를 몸에 맞게 → 스트레이트·웨이브 (내추럴을 가름)
+  { id: "frill",        group: "decor",    p: [0.22, 0.68, 0.24] }, // 프릴·리본·퍼프소매 → 웨이브
+  { id: "bling",        group: "decor",    p: [0.58, 0.22, 0.64] }, // 반짝이 장식 달린 상의가 어색 → 스트레이트·내추럴 (웨이브를 가름)
+  { id: "fluffy",       group: "knit",     p: [0.20, 0.66, 0.30] }, // 보송보송하고 가벼운 니트 → 웨이브
+  { id: "longcardi",    group: "long",     p: [0.30, 0.64, 0.20] }, // 기장이 긴 옷에 파묻힌 느낌 → 웨이브
+  { id: "ballet",       group: "shoe",     p: [0.26, 0.66, 0.24] }, // 플랫슈즈·발목 스트랩 구두 → 웨이브
+  { id: "smallpattern", group: "pattern",  p: [0.24, 0.64, 0.24] }, // 잔무늬 → 웨이브
+  { id: "smallwatch",   group: "watch",    p: [0.26, 0.68, 0.20] }, // 알이 작고 줄이 가는 시계 → 웨이브
+  { id: "chunky",       group: "knit",     p: [0.62, 0.64, 0.16] }, // 굵은 실로 성기게 짠 니트가 어색 → 스트레이트·웨이브 (내추럴을 가름)
+  { id: "oversize",     group: "fit",      p: [0.22, 0.22, 0.70] }, // 넉넉한 옷을 헐렁하게 → 내추럴
+  { id: "maxi",         group: "long",     p: [0.26, 0.22, 0.68] }, // 발목까지 오는 롱스커트·와이드 팬츠 → 내추럴
+  { id: "linen",        group: "texture",  p: [0.68, 0.42, 0.16] }, // 리넨·구김이 자연스러운 셔츠가 어색 → 스트레이트 (내추럴을 가름)
+  { id: "largepattern", group: "pattern",  p: [0.28, 0.20, 0.66] }, // 큼직한 무늬·선명한 체크 → 내추럴
+  { id: "menswatch",    group: "watch",    p: [0.32, 0.18, 0.68] }  // 남성용처럼 큼직한 시계 → 내추럴
+];
+const Q_BY_ID = Object.create(null);
+for (const q of QUESTIONS) Q_BY_ID[q.id] = q;
+
+const isInformative = e => e.a === 0 || e.a === 1;
+
+/* answers: [{id, a}] 답한 순서대로. a = 1 그렇다 / 0 아니다 / -1 모르겠다 */
+function logScores(answers) {
+  const groups = Object.create(null);
+  for (const e of answers) {
+    if (!isInformative(e)) continue;
+    const q = Q_BY_ID[e.id];
+    if (!q) continue;
+    const g = groups[q.group] || (groups[q.group] = { k: 0, v: [0, 0, 0] });
+    const d = CONFIG.GROUP_DECAY[Math.min(g.k, CONFIG.GROUP_DECAY.length - 1)];
+    g.k++;
+    for (let t = 0; t < 3; t++) g.v[t] += d * Math.log(e.a === 1 ? q.p[t] : 1 - q.p[t]);
+  }
+  /* 묶음마다 가장 앞선 타입을 0으로 두고, 뒤처진 폭을 GROUP_CAP에서 자릅니다. 차이만 의미가 있습니다. */
+  const out = [0, 0, 0];
+  for (const key in groups) {
+    const v = groups[key].v, m = Math.max(v[0], v[1], v[2]);
+    for (let t = 0; t < 3; t++) out[t] += Math.max(v[t] - m, -CONFIG.GROUP_CAP);
+  }
+  return out;
+}
+
+function posterior(answers) {
+  const s = logScores(answers);
+  const m = Math.max(s[0], s[1], s[2]);
+  const e = s.map(v => Math.exp(v - m));
+  const z = e[0] + e[1] + e[2];
+  return e.map(v => v / z);
+}
+
+function postHistory(answers) {
+  const out = [posterior([])];
+  for (let i = 1; i <= answers.length; i++) out.push(posterior(answers.slice(0, i)));
+  return out;
+}
+
+function entropyBits(p) {
+  let h = 0;
+  for (const x of p) if (x > 0) h -= x * Math.log2(x);
+  return h;
+}
+
+function judge(answers) {
+  const post = posterior(answers);
+  const order = [0, 1, 2].sort((a, b) => post[b] - post[a]);
+  const c = countAnswers(answers), yes = c.yes, no = c.no;
+  const informative = yes + no;
+  const gap = post[order[0]] - post[order[1]];
+  /* 답이 너무 적거나, 세 타입이 거의 비슷하거나, 전부 '그렇다'(또는 전부 '아니다')뿐이면 맞히지 않습니다.
+     서로 반대되는 문항이 섞여 있어 한쪽으로만 답하면 단서가 서로 지워지기 때문입니다.
+     1·2위만 붙어 있으면 맞히되 2위도 함께 알려 줍니다. */
+  const lo = Math.min(yes, no);
+  const oneSided = informative >= CONFIG.ONE_SIDED_MIN &&
+    (lo === 0 || (informative >= CONFIG.ONE_SIDED_LONG && lo < CONFIG.STOP_MIN_EACH));
+  const undetermined = informative < CONFIG.MIN_INFORMATIVE || post[order[0]] < CONFIG.MIN_TOP || oneSided;
+  return {
+    post, order, top: order[0], second: order[1], informative, yes, no, gap,
+    undetermined, oneSided, scattered: undetermined && !oneSided && informative >= CONFIG.SCATTERED_MIN,
+    close: !undetermined && gap < CONFIG.CLOSE_MARGIN
+  };
+}
+
+/* 최종 타입의 확률을 가장 크게 올린 답 */
+function decisive(answers, top) {
+  const h = postHistory(answers);
+  let best = null, d = CONFIG.DECISIVE_MIN;
+  for (let i = 0; i < answers.length; i++) {
+    if (!isInformative(answers[i])) continue;
+    const delta = h[i + 1][top] - h[i][top];
+    if (delta > d) { d = delta; best = { id: answers[i].id, a: answers[i].a }; }
+  }
+  return best;
+}
+
+/* 아직 묻지 않은 질문을, 답을 들었을 때 줄어들 불확실성(기대 정보량)이 큰 순서로 */
+function rankQuestions(answers) {
+  const post = posterior(answers), h = entropyBits(post);
+  const asked = Object.create(null), unsure = Object.create(null);
+  for (const e of answers) {
+    asked[e.id] = true;
+    const q = Q_BY_ID[e.id];
+    if (q && !isInformative(e)) unsure[q.group] = (unsure[q.group] || 0) + 1;
+  }
+  const out = [];
+  for (const q of QUESTIONS) {
+    if (asked[q.id]) continue;
+    let after = 0;
+    for (const a of [1, 0]) {
+      let pa = 0;
+      for (let t = 0; t < 3; t++) pa += post[t] * (a === 1 ? q.p[t] : 1 - q.p[t]);
+      if (pa > 0) after += pa * entropyBits(posterior(answers.concat([{ id: q.id, a: a }])));
+    }
+    const gain = Math.max(0, h - after);
+    out.push({ q: q, gain: gain, score: gain * (q.kind === "bone" ? CONFIG.BONE_BOOST : 1) * Math.pow(CONFIG.UNSURE_PENALTY, unsure[q.group] || 0) });
+  }
+  return out.sort((x, y) => y.score - x.score);
+}
+
+function countAnswers(answers) {
+  let yes = 0, no = 0;
+  for (const e of answers) { if (e.a === 1) yes++; else if (e.a === 0) no++; }
+  return { yes: yes, no: no };
+}
+
+/* rnd: 0 이상 1 미만의 수를 주는 함수 (테스트에서 바꿔 끼웁니다) */
+function nextQuestion(answers, rnd) {
+  let r = rankQuestions(answers);
+  if (!r.length) return null;
+  /* '그렇다'만(또는 '아니다'만) 이어지면, 지금 앞선 타입이 맞다면 반대쪽 답이 나올 질문을 먼저 묻습니다.
+     실제로 그 타입인 사람은 여기서 답이 갈리고, 한쪽만 누르는 사람은 앞선 타입이 내려갑니다. */
+  const c = countAnswers(answers);
+  if (c.yes + c.no >= CONFIG.PROBE_AFTER && (c.yes < CONFIG.STOP_MIN_EACH || c.no < CONFIG.STOP_MIN_EACH)) {
+    const post = posterior(answers), top = post.indexOf(Math.max(post[0], post[1], post[2]));
+    const needYes = c.yes < CONFIG.STOP_MIN_EACH && (c.no >= CONFIG.STOP_MIN_EACH || c.yes <= c.no);
+    const probe = r.filter(x => needYes ? x.q.p[top] >= 0.5 : x.q.p[top] < 0.5);
+    if (probe.length) r = probe;
+  }
+  const pool = answers.length < CONFIG.PICK_FIRST
+    ? r.slice(0, CONFIG.PICK_TOP)
+    : r.filter(x => x.score >= r[0].score * CONFIG.PICK_NEAR);
+  return (pool[Math.floor((rnd || Math.random)() * pool.length)] || r[0]).q;
+}
+
+function isDone(answers) {
+  if (answers.length >= Math.min(CONFIG.MAX_QUESTIONS, QUESTIONS.length)) return true;
+  if (answers.length < CONFIG.MIN_QUESTIONS) return false;
+  const c = countAnswers(answers);
+  if (c.yes < CONFIG.STOP_MIN_EACH || c.no < CONFIG.STOP_MIN_EACH) return false;
+  const post = posterior(answers);
+  if (c.yes + c.no >= CONFIG.STOP_MIN_INFORMATIVE && Math.max(post[0], post[1], post[2]) >= CONFIG.STOP_PROB) return true;
+  const r = rankQuestions(answers);
+  let best = 0;
+  for (const x of r) if (x.gain > best) best = x.gain;
+  return !r.length || (c.yes + c.no >= CONFIG.STOP_MIN_INFORMATIVE && best < CONFIG.MIN_GAIN);
+}
+</script>
+
+<script id="ui">
+"use strict";
+/* =====================================================================
+   UI — 화면, 공유 문구, 공유 카드. 답변은 이 페이지의 변수에만 있고
+   저장하거나 밖으로 보내는 코드는 없습니다. 광고와 제휴가 꺼져 있는 동안 밖으로 나가는 주소는
+   X 올리기 링크 하나뿐입니다.
+   게임 이름과 해시태그는 임시이며 상표 등록 여부는 확인되지 않았습니다.
+   ===================================================================== */
+const SHARE_URL = "";            // 공개 주소가 정해지면 넣습니다. 비어 있으면 공유 문구에 주소를 붙이지 않습니다.
+const TAP_GUARD_MS = 300;        // 화면이 바뀐 직후의 연속 탭을 무시합니다 (같은 자리 버튼의 이중 입력 방지)
+const TYPE_COLOR = { S: "#FF7A8A", W: "#FFB3C1", N: "#8FC1A9" };
+
+const T = {
+  ja: {
+    title: "ほねぐみ当てゲーム",
+    h1: "骨と服の話だけで、<br>タイプを当ててみます",
+    intro: (a, b) => `${a}〜${b}問に|「はい・いいえ・わからない」で|答えるだけ。|答えによって|次の質問が変わり、|しぼれたら早めに終わります。|こちらの予想は、|最後に一度だけ|お伝えします。`,
+    trio: "当てるのは、この3つのうちのひとつ",
+    start: "はじめる",
+    noAsk: "サイズなどの数字は聞きません。",
+    privacy: "回答は保存も送信もしません。",
+    disclaimer: "※ 診断ではなくエンタメ用の推定です",
+    types: { S: "ストレート", W: "ウェーブ", N: "ナチュラル" },
+    suffix: "タイプ",
+    count: n => `Q${n}`,
+    max: m => `最大${m}問`,
+    progress: (n, m) => `${n}問目（最大${m}問）`,
+    yes: "はい", no: "いいえ", unsure: "わからない",
+    back: "前の質問にもどる",
+    undo: "最後の質問にもどる",
+    progLabel: "進みぐあい",
+    st: ["3つのうち、どれでしょう？", "まだ、どれもありえます", "少しずつしぼれてきました", "かなりしぼれてきました"],
+    q: {
+      clavicle: ["鎖骨が、|はっきり見えるほうだ", "鏡の前で|力をぬいて立っても、|鎖骨の線がわかる"],
+      wrist: ["手首の断面は、|平たいというより|丸に近い", "幅が広くて|うすい形なら|「いいえ」"],
+      ring: ["指輪が関節を|通ったあと、|指の根元で|くるくる回る", "指は細いのに、|関節だけが|しっかりしている"],
+      knee: ["ひざのお皿や、|くるぶしの骨が|目立つ", "どちらか一方でも|当てはまれば「はい」"],
+      tendon: ["手の甲や首に、|筋（すじ）が|浮きやすい", "どちらか一方でも|当てはまれば「はい」"],
+      hand: ["身長のわりに、|手が大きいほうだ", "背が同じくらいの人と|手を合わせると、|自分のほうが大きい"],
+      blouse: ["うすくてやわらかい|ブラウスは、|似合わない気がする", ""],
+      vneck: ["飾りのない|シンプルな服だけだと、|さびしく見える", "無地のニットやシャツに|デニムを合わせたとき"],
+      tight: ["体にぴったり|沿う服は、|似合わない気がする", ""],
+      hair: ["ショートヘアや|まとめ髪にすると、|さびしく見えやすい", "どちらか一方でも|当てはまれば「はい」"],
+      tee: ["無地やボーダーの|Tシャツ1枚でも、|きちんと見える", ""],
+      jacket: ["テーラードジャケットが、|しっくりくる", "えりのついた、|かっちりした形の|ジャケット"],
+      crease: ["センタープレスの|パンツが、|しっくりくる", "前に折り目の入った、|まっすぐな形のパンツ"],
+      vline: ["丸首より、|Vネックのほうが|すっきり見える", ""],
+      loafer: ["ローファーが、|しっくりくる", "飾りの少ない、|すっきりした形の靴"],
+      fineknit: ["目の細かい|うす手のニットを、|ぴったりめに着ると|しっくりくる", ""],
+      frill: ["フリルやリボン、|ふくらんだ袖など、|飾りのある服が|しっくりくる", ""],
+      bling: ["ビジューやラメなど、|光る飾りのついた|トップスは、|似合わない気がする", ""],
+      fluffy: ["モヘアのような、|ふわふわした|軽いニットが、|しっくりくる", ""],
+      tunic: ["ウエストの位置が|高めのワンピースは、|似合わない気がする", "ウエストより上で、|スカート部分が始まる形"],
+      longcardi: ["ロングカーディガンなど|丈の長い服は、|服に着られている|感じになる", ""],
+      ballet: ["バレエシューズや、|足首に|ストラップのある|靴が、|しっくりくる", "どちらか一方でも|当てはまれば「はい」"],
+      smallpattern: ["小花柄や|細かいドットなど、|小さな柄が|しっくりくる", ""],
+      smallwatch: ["腕時計は、|文字盤が小さくて|ベルトの細いものが、|しっくりくる", ""],
+      chunky: ["太い糸で|ざっくり編んだ|ニットは、|似合わない気がする", ""],
+      oversize: ["オーバーサイズの|服を、|ゆったり着ると|しっくりくる", ""],
+      maxi: ["くるぶしまである|ロングスカートや|ワイドパンツが、|しっくりくる", "どちらか一方でも|当てはまれば「はい」"],
+      linen: ["麻のシャツや、|洗いざらしで|しわ感のある|シャツは、|似合わない気がする", ""],
+      largepattern: ["大きな柄や、|はっきりしたチェックが、|しっくりくる", ""],
+      menswatch: ["メンズのような|大きめの腕時計も、|違和感なくつけられる", ""]
+    },
+    lead: "あなたは、たぶん…",
+    desc: {
+      S: "ハリのある素材と、|シンプルでまっすぐな形が|映えるタイプ。",
+      W: "やわらかい素材と、|ふんわり軽い飾りが|映えるタイプ。",
+      N: "ざっくりした素材と、|ゆったりした形が|映えるタイプ。"
+    },
+    mixed: t2 => `最後まで|${t2}タイプと|迷いました。|${t2}の要素も|ありそうです。`,
+    undH: "今回は|決めきれませんでした",
+    undP: "手がかりが足りず、|しぼりきれませんでした。|鏡や手もとを見ながら、|もう一度|ためしてみてください。",
+    undSide: "答えが「はい」か「いいえ」の|どちらか一方ばかりだったので、|しぼりきれませんでした。|逆の内容の質問も|まざっています。|ひとつずつ思い出しながら、|もう一度|ためしてみてください。",
+    undMixed: "答えがいろいろなタイプに|分かれて、|しぼりきれませんでした。|いくつかのタイプの要素を|あわせ持っているのかも|しれません。",
+    reactQ: "当たっていましたか？",
+    react: { hit: "当たり！", miss: "ちがうかも", unknown: "自分のタイプは知らない" },
+    reactA: {
+      hit: "やった！|質問だけで|当たりました。",
+      miss: "はずれでしたか。|まだ試作中なので、|はずれることもあります。",
+      unknown: "それなら、|この結果を|話のタネにどうぞ。"
+    },
+    dec: "決め手になった答え",
+    decP: "この答えで、|このタイプの可能性が|いちばん上がりました。",
+    decNone: "大きく動かした答えは|ありませんでした。|小さな手がかりの|積み重ねで決めました。",
+    bars: "3タイプの可能性",
+    barsNote: "バーが長いほど、|そのタイプらしい答えが|多かったということです。",
+    chip: "推定",
+    chart: "答えるごとの変化",
+    chartAria: t1 => `質問ごとの可能性の変化を表すグラフ。最後にいちばん高いのは${t1}です。`,
+    log: n => `答えた質問を見る（${n}問）`,
+    aff: "PR・アフィリエイト広告",
+    affSoon: t1 => `${t1}タイプ向けの|おすすめリンク|（準備中）`,
+    affText: t1 => `${t1}タイプに|合いそうな服を、|外部のショップで|見てみる`,
+    affBtn: "外部のショップを見る",
+    affNote: "リンク先で購入すると、|運営者に報酬が|入ることがあります。",
+    share: "結果をシェア",
+    xText: t1 => `骨や服のフィット感から、わたしのタイプを当ててみた。結果は「${t1}」。エンタメ推定です`,
+    hashtag: "#ほねぐみ当てゲーム",
+    xBtn: "Xでポストする",
+    copy: "文章をコピー",
+    copied: "コピーしました。",
+    copyFail: "コピーできませんでした。長押しで選べます。",
+    card: "シェアカード",
+    sq: "正方形 1:1", tall: "たて長 9:16",
+    save: "画像を保存", shareImg: "画像を共有",
+    hint: "保存できないときは、|カードを長押しして|保存してください。",
+    cardAlt: t1 => `「${t1}」と書かれたシェアカード`,
+    cardLead: "わたしのタイプは、たぶん",
+    cardFoot: "質問に答えるだけで、タイプを当ててみます",
+    again: "もう一度はじめから",
+    ad: "広告スペース", adSub: "準備中", adAria: "広告スペース（準備中）",
+    adNote: "広告はGoogleが配信し、|表示のためにCookieが|使われることがあります。",
+    foot: ["質問と当て方は、|調査データではなく|仮の設定です。|遊びとしてお楽しみください。", "回答は|この端末の外に送られず、|保存もされません。"]
+  },
+  ko: {
+    title: "골격 타입 맞히기",
+    h1: "뼈대와 옷 이야기만으로<br>타입을 맞혀 볼게요",
+    intro: (a, b) => `질문 ${a}~${b}개에 ‘그렇다·아니다·모르겠다’로 답하면 끝이에요. 답에 따라 다음 질문이 달라지고, 충분히 좁혀지면 일찍 끝나요. 제 예상은 마지막에 딱 한 번만 말할게요.`,
+    trio: "이 셋 가운데 하나를 맞혀요",
+    start: "시작하기",
+    noAsk: "치수 같은 숫자는 묻지 않아요.",
+    privacy: "답은 어디에도 저장하거나 보내지 않아요.",
+    disclaimer: "※ 진단이 아닌 엔터테인먼트용 추정입니다",
+    types: { S: "스트레이트", W: "웨이브", N: "내추럴" },
+    suffix: " 타입",
+    count: n => `Q${n}`,
+    max: m => `최대 ${m}개`,
+    progress: (n, m) => `${n}번째 질문 (최대 ${m}개)`,
+    yes: "그렇다", no: "아니다", unsure: "모르겠다",
+    back: "이전 질문으로",
+    undo: "마지막 질문으로 돌아가기",
+    progLabel: "진행 상황",
+    st: ["셋 중 어느 쪽일까요?", "아직은 셋 다 가능해요", "조금씩 좁혀지고 있어요", "꽤 좁혀졌어요"],
+    q: {
+      clavicle: ["쇄골이 또렷하게 보이는 편이다", "거울 앞에 힘을 빼고 서 있어도 쇄골 선이 보인다"],
+      wrist: ["손목 단면이 납작하기보다 동그란 편이다", "폭이 넓고 납작한 모양이면 ‘아니다’"],
+      ring: ["반지가 마디만 지나면 헐거워서 빙글빙글 돈다", "손가락은 가는데 마디만 도드라진 편이다"],
+      knee: ["무릎뼈나 복사뼈가 도드라져 보인다", "둘 중 하나만 해당해도 ‘그렇다’"],
+      tendon: ["손등이나 목에 힘줄이 잘 도드라지는 편이다", "둘 중 하나만 해당해도 ‘그렇다’"],
+      hand: ["키에 비해 손이 큰 편이다", "키가 비슷한 사람과 손을 맞대면 내 손이 더 크다"],
+      blouse: ["얇고 부드러운 블라우스는 입으면 어딘가 어색하다", ""],
+      vneck: ["장식 없는 심플한 옷만 입으면 허전해 보인다", "민무늬 니트나 셔츠에 데님을 입었을 때"],
+      tight: ["몸에 딱 붙는 옷은 입으면 어딘가 어색하다", ""],
+      hair: ["짧은 머리나 묶은 머리를 하면 허전해 보이는 편이다", "둘 중 하나만 해당해도 ‘그렇다’"],
+      tee: ["민무늬나 줄무늬 티셔츠 하나만 입어도 단정해 보인다", ""],
+      jacket: ["테일러드 재킷이 잘 어울린다", "깃이 있고 각이 잡힌 재킷"],
+      crease: ["칼주름이 잡힌 슬랙스가 잘 어울린다", "앞 가운데에 세로로 줄이 잡힌 일자 바지"],
+      vline: ["라운드넥보다 브이넥이 더 깔끔해 보인다", ""],
+      loafer: ["로퍼가 잘 어울린다", "장식이 적고 선이 깔끔한 신발"],
+      fineknit: ["짜임이 촘촘하고 얇은 니트를 몸에 딱 맞게 입으면 잘 어울린다", ""],
+      frill: ["프릴·리본·퍼프소매처럼 장식이 있는 옷이 잘 어울린다", ""],
+      bling: ["큐빅이나 반짝이 장식이 달린 상의는 입으면 어딘가 어색하다", ""],
+      fluffy: ["모헤어처럼 보송보송하고 가벼운 니트가 잘 어울린다", ""],
+      tunic: ["허리선이 높게 잡힌 원피스는 입으면 어딘가 어색하다", "허리보다 위에서 치마 부분이 시작되는 옷"],
+      longcardi: ["롱 카디건처럼 기장이 긴 옷을 입으면 옷에 파묻힌 느낌이 든다", ""],
+      ballet: ["플랫슈즈나 발목 스트랩이 있는 구두가 잘 어울린다", "둘 중 하나만 해당해도 ‘그렇다’"],
+      smallpattern: ["잔꽃무늬나 자잘한 도트처럼 작은 무늬가 잘 어울린다", ""],
+      smallwatch: ["손목시계는 알이 작고 줄이 가느다란 것이 잘 어울린다", ""],
+      chunky: ["굵은 실로 듬성듬성 짠 니트는 입으면 어딘가 어색하다", ""],
+      oversize: ["오버사이즈 옷을 넉넉하게 입으면 잘 어울린다", ""],
+      maxi: ["발목까지 오는 롱스커트나 와이드 팬츠가 잘 어울린다", "둘 중 하나만 해당해도 ‘그렇다’"],
+      linen: ["리넨 셔츠나 구김이 자연스러운 셔츠는 입으면 어딘가 어색하다", ""],
+      largepattern: ["큼직한 무늬나 선명한 체크가 잘 어울린다", ""],
+      menswatch: ["남성용처럼 큼직한 손목시계도 어색하지 않게 찰 수 있다", ""]
+    },
+    lead: "아마도…",
+    desc: {
+      S: "탄탄한 소재와 심플하고 직선적인 실루엣이 잘 어울리는 타입.",
+      W: "부드러운 소재와 가볍고 하늘하늘한 디테일이 잘 어울리는 타입.",
+      N: "질감 있는 소재와 넉넉한 실루엣이 잘 어울리는 타입."
+    },
+    mixed: t2 => `마지막까지 ${t2} 타입일지 고민했어요. ${t2} 느낌도 있어 보여요.`,
+    undH: "이번엔 가려내지 못했어요",
+    undP: "단서가 모자라 좁히지 못했어요. 거울이나 손을 보면서 한 번 더 해 보세요.",
+    undSide: "‘그렇다’나 ‘아니다’ 한쪽으로만 답해서 좁히지 못했어요. 서로 반대되는 질문도 섞여 있어요. 하나씩 떠올리면서 한 번 더 해 보세요.",
+    undMixed: "답이 여러 타입으로 갈려서 좁히지 못했어요. 여러 타입의 느낌을 함께 가지고 있을지도 몰라요.",
+    reactQ: "맞았나요?",
+    react: { hit: "맞았어요!", miss: "아닌 것 같아요", unknown: "내 타입을 몰라요" },
+    reactA: {
+      hit: "오, 질문만으로 맞혔네요!",
+      miss: "빗나갔네요. 아직 시험 버전이라 틀릴 수 있어요.",
+      unknown: "그럼 이 결과를 이야깃거리로 삼아 보세요."
+    },
+    dec: "결정타가 된 답",
+    decP: "이 답에서 이 타입의 가능성이 가장 크게 올랐어요.",
+    decNone: "크게 움직인 답은 없었어요. 작은 단서들이 모여 정해졌어요.",
+    bars: "세 타입의 가능성",
+    barsNote: "막대가 길수록 그 타입다운 답이 많았다는 뜻이에요.",
+    chip: "추정",
+    chart: "추정이 변한 과정",
+    chartAria: t1 => `질문마다 추정이 변한 과정을 나타낸 그래프. 마지막에 가장 높은 것은 ${t1}입니다.`,
+    log: n => `답한 질문 보기 (${n}개)`,
+    aff: "광고·제휴 링크",
+    affSoon: t1 => `${t1} 타입 추천 링크 (준비 중)`,
+    affText: t1 => `${t1} 타입에 어울릴 만한 옷을 외부 쇼핑몰에서 살펴보기`,
+    affBtn: "외부 쇼핑몰에서 보기",
+    affNote: "이 링크로 구매하면 운영자가 수수료를 받을 수 있어요.",
+    share: "결과 공유",
+    xText: t1 => `뼈대랑 옷 핏만으로 내 타입을 맞혀 봤어요. 결과는 ‘${t1}’. 재미로 보는 추정이에요`,
+    hashtag: "#골격타입맞히기",
+    xBtn: "X에 올리기",
+    copy: "문구 복사",
+    copied: "복사했어요.",
+    copyFail: "복사하지 못했어요. 위 문구를 길게 눌러 선택해 주세요.",
+    card: "공유 카드",
+    sq: "정사각형 1:1", tall: "세로형 9:16",
+    save: "이미지 저장", shareImg: "이미지 공유",
+    hint: "저장이 안 되면 카드를 길게 눌러 저장하세요.",
+    cardAlt: t1 => `‘${t1}’ 결과가 적힌 공유 카드`,
+    cardLead: "내 타입은 아마도",
+    cardFoot: "질문에 답하면 타입을 맞혀 볼게요",
+    again: "처음부터 다시",
+    ad: "광고 자리", adSub: "준비 중", adAria: "광고 자리 (준비 중)",
+    adNote: "광고는 Google이 제공하며, 광고를 보여 주는 데 쿠키가 쓰일 수 있어요.",
+    foot: ["질문과 맞히는 방식은 조사 자료가 아니라 임시로 정한 것이에요. 재미로 즐겨 주세요.", "답은 이 기기 밖으로 전송되지 않고 저장되지도 않아요."]
+  }
+};
+
+const $ = id => document.getElementById(id);
+/* 일본어는 띄어쓰기가 없어 어절 중간에서 줄이 바뀌기 쉽습니다. 문구 안의 "|"를 줄바꿈 허용 지점으로 씁니다. */
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const ph = s => s.indexOf("|") < 0 ? s : s.split("|").map(x => `<span class="ph">${x}</span>`).join("");
+const view = $("view");
+let lang = "ja";
+let S;
+let armedAt = 0;
+let cardFile = null;
+let cardSeq = 0;
+let affWarned = false;
+
+function shuffled3() {
+  const a = [0, 1, 2];
+  for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function reset() {
+  /* q: 지금 묻고 있는 질문의 id. perm: 진행 중 막대 세 개가 어느 타입인지 자리로 알 수 없게 판마다 섞습니다 */
+  S = { screen: "intro", answers: [], q: null, perm: shuffled3(), reaction: null, shape: "sq", copyMsg: "" };
+}
+reset();
+
+/* ---------- 타입마다의 선 모양: 곧은 선 / 물결 / 거친 선 ---------- */
+function motif(type, w, h) {
+  if (type === "S") return [[0, h / 2], [w, h / 2]];
+  if (type === "W") {
+    const pts = [], n = 64, waves = w < 60 ? 1.5 : w < 140 ? 2.5 : 3.5, amp = h * 0.42;
+    for (let i = 0; i <= n; i++) pts.push([w * i / n, h / 2 - amp * Math.sin(2 * Math.PI * waves * i / n)]);
+    return pts;
+  }
+  const k = w < 60
+    ? [[0, .55], [.24, .08], [.5, .92], [.76, .12], [1, .6]]
+    : [[0, .52], [.07, .22], [.17, .72], [.27, .10], [.39, .86], [.50, .32], [.61, .92], [.72, .18], [.83, .68], [.93, .28], [1, .50]];
+  return k.map(p => [p[0] * w, p[1] * h]);
+}
+/* pad만큼 안쪽에 그려 굵은 선 끝이 잘리지 않게 합니다 */
+function pathD(type, w, h, pad) {
+  return motif(type, w - pad * 2, h - pad * 2).map((p, i) => (i ? "L" : "M") + (p[0] + pad).toFixed(1) + " " + (p[1] + pad).toFixed(1)).join("");
+}
+function markSVG(type, w, h, under, over, cls) {
+  const d = pathD(type, w, h, under / 2 + 1);
+  return `<svg class="${cls || ""}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">` +
+    `<path class="mark-under" pathLength="1" d="${d}" stroke="${TYPE_COLOR[type]}" stroke-width="${under}"/>` +
+    `<path class="mark-over" pathLength="1" d="${d}" stroke-width="${over}"/></svg>`;
+}
+
+/* ---------- 화면 ---------- */
+const btn = (act, label, cls, v) => `<button type="button" class="btn ${cls || ""}" data-act="${act}"${v === undefined ? "" : ` data-v="${v}"`}>${label}</button>`;
+const answerLabel = (t, a) => a === 1 ? t.yes : a === 0 ? t.no : t.unsure;
+
+function vIntro(t) {
+  return `<div class="enter">
+<h1>${ph(t.h1)}</h1>
+<p class="sub" style="margin-top:12px">${ph(t.intro(CONFIG.MIN_QUESTIONS, CONFIG.MAX_QUESTIONS))}</p>
+<div class="trio" role="group" aria-label="${t.trio}">
+${TYPES.map(k => `<div class="row">${markSVG(k, 96, 26, 9, 2)}<b>${t.types[k]}</b></div>`).join("")}
+</div>
+${btn("start", t.start, "primary")}
+<p class="small" style="margin-top:14px;text-align:center"><span class="ph">${t.noAsk}</span> <span class="ph">${t.privacy}</span></p>
+<p style="margin-top:14px;text-align:center"><span class="badge">${t.disclaimer}</span></p>
+</div>`;
+}
+
+function vQuiz(t) {
+  const n = S.answers.length + 1, m = CONFIG.MAX_QUESTIONS;
+  const text = t.q[S.q];
+  return `<div class="enter">
+<div class="count"><span>${t.count(n)}</span><span class="max">${t.max(m)}</span></div>
+<div class="prog" role="progressbar" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${n}" aria-valuetext="${t.progress(n, m)}" aria-label="${t.progLabel}"><i style="width:${(n / m * 100).toFixed(1)}%"></i></div>
+<div class="qcard"><h2>${ph(text[0])}</h2>${text[1] ? `<p class="small">${ph(text[1])}</p>` : ""}</div>
+<div class="stack">
+${btn("answer", t.yes, "", 1)}
+${btn("answer", t.no, "", 0)}
+${btn("answer", t.unsure, "quiet", -1)}
+</div>
+<div class="under">${S.answers.length ? `<button type="button" class="text" data-act="back">${t.back}</button>` : ""}</div>
+</div>`;
+}
+
+function reactHTML(t) {
+  return S.reaction
+    ? `<div class="panel" id="reactReply" tabindex="-1"><p style="font-weight:700">${ph(t.reactA[S.reaction])}</p></div>`
+    : `<h2 class="sec" style="margin-bottom:0">${t.reactQ}</h2><div class="btns">${["hit", "miss", "unknown"].map(r => btn("react", t.react[r], r === "unknown" ? "quiet" : "", r)).join("")}</div>`;
+}
+
+function shareBody(t, j) { return t.xText(t.types[TYPES[j.top]]); }
+function shareText(t, j) {
+  return shareBody(t, j) + " " + t.hashtag + (SHARE_URL ? " " + SHARE_URL : "");
+}
+
+function logHTML(t) {
+  return `<details class="log"><summary>${t.log(S.answers.length)}</summary><ol>${S.answers.map((e, i) =>
+    `<li><span class="n">Q${i + 1}</span><span class="qa">${ph(t.q[e.id][0])}</span><span class="ans${e.a < 0 ? " unsure" : ""}">${answerLabel(t, e.a)}</span></li>`).join("")}</ol></details>`;
+}
+
+/* 제휴 추천 카드. 꺼져 있거나 주소가 없으면 링크 없이 '준비 중' 자리만 그립니다. */
+function affiliateHTML(t, k) {
+  const name = t.types[k];
+  const url = AFFILIATE_ENABLED && AFFILIATE_LINKS[lang] ? AFFILIATE_LINKS[lang][k] : "";
+  if (typeof url === "string" && /^https:\/\/[^\s"'<>]+$/.test(url)) {
+    return `<section class="block"><aside class="aff" aria-label="${t.aff}"><span class="pr">${t.aff}</span>
+<p class="what">${ph(t.affText(name))}</p>
+<a class="btn" id="affLink" href="${esc(url)}" target="_blank" rel="sponsored noopener noreferrer">${t.affBtn}</a>
+<p class="small">${ph(t.affNote)}</p></aside></section>`;
+  }
+  if (AFFILIATE_ENABLED && url && !affWarned) { affWarned = true; console.warn("제휴 주소가 https:// 형식이 아니어서 링크를 만들지 않았습니다."); }
+  if (!SHOW_AFFILIATE_PLACEHOLDER) return "";
+  return `<section class="block"><aside class="aff soon" aria-label="${t.aff}"><span class="pr">${t.aff}</span>
+<p class="what">${ph(t.affSoon(name))}</p></aside></section>`;
+}
+
+function vResult(t) {
+  const j = judge(S.answers);
+  const tail = `<div class="block">${btn("again", t.again, "")}
+<div class="under" style="justify-content:center">${S.answers.length ? `<button type="button" class="text" data-act="undo">${t.undo}</button>` : ""}</div></div>`;
+  if (j.undetermined) {
+    return `<div class="enter">
+<p><span class="badge">${t.disclaimer}</span></p>
+<h1 style="margin-top:16px">${ph(t.undH)}</h1>
+<p class="sub" style="margin-top:10px">${ph(j.oneSided ? t.undSide : j.scattered ? t.undMixed : t.undP)}</p>
+${S.answers.length ? `<div class="block">${logHTML(t)}</div>` : ""}
+${tail}</div>`;
+  }
+  const k = TYPES[j.top], name = t.types[k], d = decisive(S.answers, j.top);
+  const text = shareText(t, j);
+  return `<div class="enter">
+<p><span class="badge">${t.disclaimer}</span></p>
+<p class="lead">${t.lead}</p>
+<h1 class="type">${name}<small>${t.suffix}</small></h1>
+${markSVG(k, 320, 64, 18, 3, "band")}
+<p class="desc">${ph(t.desc[k])}</p>
+${j.close ? `<p class="sub" style="margin-top:8px">${ph(t.mixed(t.types[TYPES[j.second]]))}</p>` : ""}
+
+<section class="block react" id="react">${reactHTML(t)}</section>
+
+<section class="block"><h2 class="sec">${t.dec}</h2><div class="panel decisive">${d
+    ? `<p class="q">${ph(t.q[d.id][0])}</p><p class="a">${d.a === 1 ? t.yes : t.no}</p><p class="sub">${ph(t.decP)}</p>`
+    : `<p class="sub">${ph(t.decNone)}</p>`}</div></section>
+
+<section class="block"><h2 class="sec">${t.bars}</h2><div class="panel">
+<div class="bars">${j.order.map(i => `<div class="bar"><div class="name">${markSVG(TYPES[i], 44, 14, 6, 1.5)}<span>${t.types[TYPES[i]]}</span>${i === j.top ? `<span class="chip">${t.chip}</span>` : ""}</div>
+<div class="track"><i style="width:${Math.max(5, j.post[i] * 100).toFixed(1)}%;background:${TYPE_COLOR[TYPES[i]]}"></i></div></div>`).join("")}</div>
+<p class="small" style="margin-top:12px">${ph(t.barsNote)}</p></div></section>
+
+<section class="block"><h2 class="sec">${t.chart}</h2><div class="panel">
+<div class="key" aria-hidden="true">${TYPES.map((x, i) => `<span>${legendSVG(i)}${t.types[x]}</span>`).join("")}</div>
+<div class="plot" id="plot" role="img" aria-label="${t.chartAria(name)}"></div>
+${logHTML(t)}</div></section>
+
+${affiliateHTML(t, k)}
+
+<section class="block"><h2 class="sec">${t.share}</h2>
+<p class="sharetext" id="shareText">${esc(shareBody(t, j))} <span class="nw">${esc(t.hashtag)}</span>${SHARE_URL ? " " + esc(SHARE_URL) : ""}</p>
+<div class="stack">
+<a class="btn primary" id="xLink" href="https://x.com/intent/tweet?text=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">${t.xBtn}</a>
+${btn("copy", t.copy, "")}
+</div>
+<p class="msg" id="copyMsg" aria-live="polite">${S.copyMsg ? t[S.copyMsg] : ""}</p></section>
+
+<section class="block"><h2 class="sec">${t.card}</h2>
+<div class="shape" role="group" aria-label="${t.card}">
+<button type="button" class="btn" data-act="shape" data-v="sq" aria-pressed="${S.shape === "sq"}">${t.sq}</button>
+<button type="button" class="btn" data-act="shape" data-v="tall" aria-pressed="${S.shape === "tall"}">${t.tall}</button>
+</div>
+<img class="cardimg ${S.shape === "tall" ? "tall" : ""}" id="cardImg" alt="${t.cardAlt(name)}" width="1080" height="${S.shape === "tall" ? 1920 : 1080}">
+<div class="stack">${btn("save", t.save, "")}<button type="button" class="btn" data-act="shareImg" id="shareBtn" hidden>${t.shareImg}</button></div>
+<p class="msg">${ph(t.hint)}</p></section>
+${tail}</div>`;
+}
+
+/* ---------- 진행 중 막대 (타입 이름·숫자 없음) ---------- */
+function renderMeter() {
+  const show = S.screen === "quiz";
+  $("meter").hidden = !show;
+  if (!show) return;
+  const p = posterior(S.answers), t = T[lang];
+  [...$("cols").children].forEach((c, i) => {
+    c.firstElementChild.style.height = Math.max(6, p[S.perm[i]] * 100).toFixed(1) + "%";
+  });
+  const h = entropyBits(p);
+  $("status").textContent = !S.answers.length ? t.st[0] : h > 1.35 ? t.st[1] : h > 0.8 ? t.st[2] : t.st[3];
+}
+
+/* ---------- 광고 자리 ----------
+   위·아래 모두 결과 화면에만 둡니다. 시작·질문 화면에는 두지 않습니다 (잘못 누르는 일 방지).
+   광고는 스크립트가 도착한 뒤, 자리가 화면에 보일 때, 자리마다 한 번만 요청합니다. 스크립트를 못 불러오면 자리를 숨깁니다. */
+function renderAds(t) {
+  const show = S.screen === "result";
+  for (const key of ["top", "bottom"]) {
+    const el = $(key === "top" ? "adTop" : "adBottom"), slot = ADS[key];
+    el.hidden = !show || (ADS.on ? (!slot || !ADS.ready || ADS.failed) : !SHOW_AD_PLACEHOLDER);
+    if (el.hidden) continue;
+    if (!ADS.on) { el.setAttribute("aria-label", t.adAria); el.innerHTML = `<span>${t.ad}</span><span>${t.adSub}</span>`; continue; }
+    el.setAttribute("aria-label", t.ad);
+    if (el.dataset.filled) continue;
+    el.dataset.filled = "1"; el.classList.add("live");
+    el.innerHTML = `<ins class="adsbygoogle" style="display:block;width:100%${key === "top" ? ";height:100px" : ""}" data-ad-client="${ADSENSE_CLIENT_ID}" data-ad-slot="${slot}"${key === "top" ? "" : ' data-ad-format="auto" data-full-width-responsive="false"'}></ins>`;
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 광고가 없어도 게임은 그대로 진행합니다 */ }
+  }
+}
+if (ADS.on) {
+  const s = document.createElement("script");
+  s.async = true; s.crossOrigin = "anonymous";
+  s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ADSENSE_CLIENT_ID);
+  s.onload = () => { ADS.ready = true; renderAds(T[lang]); };
+  s.onerror = () => { ADS.failed = true; renderAds(T[lang]); };
+  document.head.appendChild(s);
+}
+
+/* ---------- 추정이 변한 과정 그래프 (눈금 숫자 없음) ---------- */
+const CHART_INK = "#2B2230";         // 파스텔 선 위에 얹는 진한 선. 다크 테마에서도 무늬가 보이게 고정색을 씁니다
+const DASH = ["", "7 5", "1.5 5"];   // S 실선 / W 긴 점선 / N 점선 — 색과 함께 선 모양으로도 구분
+function marker(i, x, y, r) {
+  const a = `fill="${TYPE_COLOR[TYPES[i]]}" stroke="${CHART_INK}" stroke-width="1.5"`;
+  if (i === 0) return `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
+  if (i === 1) return `<rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" transform="rotate(45 ${x} ${y})" ${a}/>`;
+  return `<rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" ${a}/>`;
+}
+function legendSVG(i) {
+  return `<svg viewBox="0 0 40 14" aria-hidden="true" focusable="false">` +
+    `<line x1="2" y1="7" x2="30" y2="7" stroke="${TYPE_COLOR[TYPES[i]]}" stroke-width="5" stroke-linecap="round"/>` +
+    `<line x1="2" y1="7" x2="30" y2="7" stroke="${CHART_INK}" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="${DASH[i]}"/>` +
+    marker(i, 33, 7, 3.5) + `</svg>`;
+}
+function setupChart() {
+  const plot = $("plot");
+  if (!plot) return;
+  const j = judge(S.answers), hist = postHistory(S.answers), n = hist.length - 1;
+  if (n < 1) return;
+  const W = Math.max(220, plot.clientWidth || 300), H = 190, L = 10, R = 14, Tp = 12, B = 30;
+  const x = i => L + (W - L - R) * i / n, y = v => Tp + (H - Tp - B) * (1 - v);
+  let g = "";
+  for (const v of [0, 0.5, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`;
+  const step = n > 12 ? 3 : n > 8 ? 2 : 1;
+  const ticks = [];
+  for (let i = 1; i < n; i += step) if (n - i >= Math.max(1, step - 1)) ticks.push(i);
+  ticks.push(n);   /* 마지막 질문 번호는 늘 적습니다 */
+  for (const i of ticks) g += `<text x="${x(i).toFixed(1)}" y="${H - 9}" text-anchor="middle">${i === 1 ? "Q1" : i}</text>`;
+  const draw = [0, 1, 2].filter(i => i !== j.top).concat(j.top);
+  for (const i of draw) {
+    const d = hist.map((p, s) => (s ? "L" : "M") + x(s).toFixed(1) + " " + y(p[i]).toFixed(1)).join("");
+    g += `<path d="${d}" fill="none" stroke="${TYPE_COLOR[TYPES[i]]}" stroke-width="${i === j.top ? 6 : 4.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    g += `<path d="${d}" fill="none" stroke="${CHART_INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${DASH[i]}"/>`;
+  }
+  for (const i of draw) g += marker(i, Number(x(n).toFixed(1)), Number(y(hist[n][i]).toFixed(1)), i === j.top ? 5 : 4);
+  plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${g}</svg>`;
+}
+
+/* ---------- 공유 카드 (Canvas, 1080×1080 / 1080×1920) ---------- */
+function wrap(ctx, text, maxW) {
+  /* 줄바꿈 단위: "|"로 나눈 어절(일본어)과 띄어쓰기 단어(한국어). 한 단위가 줄보다 길면 글자 단위로 자릅니다. */
+  const units = [];
+  for (const part of text.split("|")) {
+    const words = part.split(" ");
+    words.forEach((w, i) => units.push(i < words.length - 1 ? w + " " : w));
+  }
+  const lines = [""];
+  for (const u of units) {
+    const pieces = ctx.measureText(u.trim()).width > maxW ? Array.from(u) : [u];
+    for (const piece of pieces) {
+      const k = lines.length - 1;
+      if (lines[k] && ctx.measureText((lines[k] + piece).trim()).width > maxW) lines.push(piece);
+      else lines[k] += piece;
+    }
+  }
+  return lines.map(l => l.trim()).filter(Boolean);
+}
+function drawCard(shape) {
+  const t = T[lang], j = judge(S.answers), k = TYPES[j.top], name = t.types[k];
+  const W = 1080, H = shape === "tall" ? 1920 : 1080;
+  /* 세로형은 위 15%·아래 20%를 플랫폼 화면 요소가 가릴 수 있어 글자를 두지 않습니다 */
+  const safeTop = shape === "tall" ? Math.round(H * 0.15) : 0, safeBottom = shape === "tall" ? Math.round(H * 0.80) : H;
+  const y0 = safeTop + (shape === "tall" ? 30 : 74), y1 = safeBottom - (shape === "tall" ? 24 : 70);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H; c.lang = lang;
+  const x = c.getContext("2d");
+  const fam = getComputedStyle(document.body).fontFamily, M = 96, IN = W - M * 2;
+  const INK = "#2B2230", SUB = "#6A5E70", LAV = "#B79CED", DEEP = "#5A3DA8";
+  const bounds = { top: Infinity, bottom: -Infinity };
+  const font = (w, s) => { x.font = `${w} ${s}px ${fam}`; };
+  const put = (str, px, base, size, color, align) => {
+    x.fillStyle = color; x.textAlign = align || "left"; x.fillText(str, px, base);
+    bounds.top = Math.min(bounds.top, base - size); bounds.bottom = Math.max(bounds.bottom, base + size * 0.3);
+  };
+  const stroke = (type, px, py, w, h, color, lw) => {
+    const pts = motif(type, w, h);
+    x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px + p[0], py + p[1]) : x.moveTo(px + p[0], py + p[1]));
+    x.strokeStyle = color; x.lineWidth = lw; x.lineCap = "round"; x.lineJoin = "round"; x.stroke();
+  };
+  /* 바탕과 테두리 */
+  x.fillStyle = "#FFF8F3"; x.fillRect(0, 0, W, H);
+  const r = 44, bx = 36, by = 36, bw = W - 72, bh = H - 72;
+  const frame = () => {
+    x.beginPath(); x.moveTo(bx + r, by); x.arcTo(bx + bw, by, bx + bw, by + bh, r); x.arcTo(bx + bw, by + bh, bx, by + bh, r);
+    x.arcTo(bx, by + bh, bx, by, r); x.arcTo(bx, by, bx + bw, by, r); x.closePath();
+  };
+  x.save(); frame(); x.clip();   /* 연한 원이 테두리 밖으로 나가지 않게 */
+  x.fillStyle = "#F0E9FC"; x.beginPath(); x.arc(W - 40, safeTop + 120, 330, 0, Math.PI * 2); x.fill();
+  x.restore();
+  x.strokeStyle = LAV; x.lineWidth = 10; frame(); x.stroke();
+  /* 머리: 게임 이름 + 세 가지 선 */
+  font(700, 38); put(t.title, M, y0 + 38, 38, INK);
+  TYPES.forEach((ty, i) => stroke(ty, W - M - 150, y0 - 2 + i * 22, 150, 20, ty === k ? INK : LAV, 5));
+  /* 발: 면책 + 해시태그 + 한 줄 안내 */
+  font(700, 40); put(t.hashtag, M, y1 - 6, 40, DEEP);
+  font(500, 32); put(t.cardFoot, M, y1 - 68, 32, SUB);
+  font(500, 30); put(t.disclaimer, M, y1 - 120, 30, SUB);
+  /* 가운데 묶음: 머리와 발 사이 한가운데 */
+  font(600, 44);
+  let descLines = wrap(x, t.desc[k], IN);
+  /* 줄 수는 그대로 두고 줄 길이가 고르게 되도록, 같은 줄 수가 나오는 가장 좁은 폭으로 다시 나눕니다 */
+  if (descLines.length > 1) {
+    for (let f = 0.5; f < 1; f += 0.04) {
+      const alt = wrap(x, t.desc[k], IN * f);
+      if (alt.length === descLines.length) { descLines = alt; break; }
+    }
+  }
+  let size = 176; font(800, size);
+  while (x.measureText(name).width > IN && size > 80) { size -= 4; font(800, size); }
+  const blockH = 44 + 24 + size + 36 + 70 + 44 + descLines.length * 64;
+  const midTop = y0 + 80, midBottom = y1 - 170;
+  let yy = midTop + Math.max(0, (midBottom - midTop - blockH) / 2);
+  font(500, 44); yy += 44; put(t.cardLead, M, yy, 44, SUB);
+  font(800, size); yy += 24 + size * 0.92; put(name, M - 4, yy, size, INK);
+  yy += 36 + size * 0.08;
+  stroke(k, M, yy, IN, 70, TYPE_COLOR[k], 38);
+  stroke(k, M, yy, IN, 70, INK, 5);
+  yy += 70 + 44;
+  font(600, 44);
+  for (const l of descLines) { yy += 50; put(l, M, yy, 44, INK); yy += 14; }
+  return { canvas: c, bounds, safeTop, safeBottom };
+}
+function setupCard() {
+  const img = $("cardImg");
+  if (!img) return;
+  cardFile = null;
+  const seq = ++cardSeq;   /* 모양을 빠르게 바꿔도 늦게 끝난 이전 그림이 저장 파일을 덮어쓰지 않게 합니다 */
+  const c = drawCard(S.shape).canvas;
+  img.src = c.toDataURL("image/png");
+  c.toBlob(b => {
+    if (!b || seq !== cardSeq) return;
+    try {
+      cardFile = new File([b], "hone-type.png", { type: "image/png" });
+      const s = $("shareBtn");
+      if (s && navigator.canShare && navigator.canShare({ files: [cardFile] })) s.hidden = false;
+    } catch (e) { cardFile = null; }
+  }, "image/png");
+}
+function saveCard() {
+  const img = $("cardImg");
+  if (!img) return;
+  const a = document.createElement("a");
+  const url = cardFile ? URL.createObjectURL(cardFile) : img.src;
+  a.href = url; a.download = "hone-type.png";
+  document.body.appendChild(a); a.click(); a.remove();
+  if (cardFile) setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    const back = document.activeElement;
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (back && back.focus) back.focus({ preventScroll: true });
+    return ok;
+  } catch (e) { return false; }
+}
+function copyText() {
+  const el = $("shareText");
+  if (!el) return;
+  const text = el.textContent;
+  const game = S;
+  const done = ok => { if (game !== S || S.screen !== "result") return; S.copyMsg = ok ? "copied" : "copyFail"; const m = $("copyMsg"); if (m) m.textContent = T[lang][S.copyMsg]; };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done(true), () => done(legacyCopy(text)));
+    } else done(legacyCopy(text));
+  } catch (e) { done(legacyCopy(text)); }
+}
+
+/* ---------- 그리기와 조작 ---------- */
+function render(moveFocus) {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  $("brand").textContent = t.title;
+  $("foot").innerHTML = t.foot.concat(ADS.on ? [t.adNote] : []).map(s => `<p>${ph(s)}</p>`).join("");
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  renderAds(t);
+  const logWasOpen = !moveFocus && !!view.querySelector(".log[open]");
+  view.innerHTML = ({ intro: vIntro, quiz: vQuiz, result: vResult })[S.screen](t);
+  if (logWasOpen) { const l = view.querySelector(".log"); if (l) l.open = true; }
+  renderMeter();
+  if (S.screen === "result") {
+    /* 그래프나 카드를 못 그리는 환경에서도 결과 화면은 끝까지 그립니다 */
+    try { setupChart(); } catch (e) { const el = $("plot"); if (el) el.hidden = true; }
+    try { setupCard(); } catch (e) { const el = $("cardImg"); if (el) el.closest("section").hidden = true; }
+  }
+  if (moveFocus) {
+    armedAt = performance.now() + TAP_GUARD_MS;
+    window.scrollTo(0, 0);
+    const h = view.querySelector("h1,h2");
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+}
+
+function advance() {
+  const q = isDone(S.answers) ? null : nextQuestion(S.answers);
+  if (q) { S.q = q.id; S.screen = "quiz"; }
+  else { S.q = null; S.screen = "result"; }
+  render(true);
+}
+
+const ACT = {
+  start() { if (S.screen === "intro") advance(); },
+  answer(v) {
+    const a = Number(v);
+    if (S.screen !== "quiz" || !S.q || (a !== 1 && a !== 0 && a !== -1)) return;
+    S.answers.push({ id: S.q, a: a });
+    advance();
+  },
+  back() {
+    if (S.screen !== "quiz" || !S.answers.length) return;
+    S.q = S.answers.pop().id;   /* 방금 답한 질문을 그대로 다시 보여 줍니다 */
+    render(true);
+  },
+  react(v) {
+    if (!T[lang].reactA[v]) return;
+    S.reaction = v;
+    const el = $("react");
+    if (!el) return;
+    el.innerHTML = reactHTML(T[lang]);
+    const r = $("reactReply");
+    if (r) r.focus({ preventScroll: true });
+  },
+  shape(v) {
+    if (v === S.shape || (v !== "sq" && v !== "tall")) return;
+    S.shape = v;
+    view.querySelectorAll('[data-act="shape"]').forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    const img = $("cardImg");
+    if (img) { img.classList.toggle("tall", v === "tall"); img.height = v === "tall" ? 1920 : 1080; }
+    const s = $("shareBtn");
+    if (s) s.hidden = true;
+    try { setupCard(); } catch (e) { if (img) img.closest("section").hidden = true; }
+  },
+  copy: copyText,
+  save: saveCard,
+  shareImg() { if (cardFile && navigator.share) navigator.share({ files: [cardFile] }).catch(() => {}); },
+  undo() {
+    /* 결과 화면에서 마지막 답을 되돌립니다 (어느 질문이 마지막일지 미리 알 수 없으므로) */
+    if (S.screen !== "result" || !S.answers.length) return;
+    S.q = S.answers.pop().id;
+    S.screen = "quiz"; S.reaction = null; S.copyMsg = "";
+    render(true);
+  },
+  again() { reset(); render(true); }
+};
+
+view.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || performance.now() < armedAt) return;
+  const f = ACT[b.dataset.act];
+  if (f) f(b.dataset.v);
+});
+document.querySelector(".lang").addEventListener("click", e => {
+  const b = e.target.closest("[data-lang]");
+  if (!b || b.dataset.lang === lang) return;
+  lang = b.dataset.lang;   /* 언어만 바꿉니다. 답과 진행 상태는 그대로입니다 */
+  S.copyMsg = "";
+  render(false);
+});
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (S.screen === "result") { try { setupChart(); } catch (e) { /* 그래프 없이도 결과는 남습니다 */ } } }, 150);
+});
+
+render(false);
+</script>
+</body>
+</html>

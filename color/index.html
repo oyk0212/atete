@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>パーソナルカラー当てゲーム</title>
+<meta name="description" content="アクセサリーや服、リップの色がしっくりくるかどうかに答えると、イエベ春・ブルベ夏・イエベ秋・ブルベ冬のどれかを当てるあそびです。">
+<meta name="google-adsense-account" content="ca-pub-1329607295886538">
+<meta property="og:type" content="website">
+<meta property="og:title" content="パーソナルカラー当てゲーム">
+<meta property="og:description" content="アクセサリーや服、リップの色がしっくりくるかどうかに答えると、イエベ春・ブルベ夏・イエベ秋・ブルベ冬のどれかを当てるあそびです。">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:,">
+<script id="config">
+/* ════════════════════════════════════════════════════════════════════
+   설정 — 광고·제휴를 붙일 때 이 다섯 줄만 채우면 됩니다.
+   비워 두면 회색 점선 자리만 보이고, 외부로 나가는 요청은 없습니다.
+   ════════════════════════════════════════════════════════════════════ */
+var ADSENSE_CLIENT_ID   = '';      // 예: 'ca-pub-0000000000000000' (AdSense 승인 + ads.txt 배치 후)
+var ADSENSE_SLOT_TOP    = '';      // 질문 화면 아래 배너의 광고 단위 ID
+var ADSENSE_SLOT_BOTTOM = '';      // 결과 화면 배너의 광고 단위 ID
+var AFFILIATE_ENABLED   = false;   // true 로 바꾸고 아래 주소를 넣으면 결과 화면의 추천 버튼이 켜짐
+var AFFILIATE_LINKS     = { ja: {}, ko: {} };   // { 타입 key: 'https://…' } — key 는 SP / SU / AU / WI
+// 비어 있는 광고·제휴 자리(점선 상자)는 파일을 직접 열었을 때(file://)만 보인다. 배포된 주소에서는 숨기고, 주소 뒤에 ?slots=1 을 붙이면 검수용으로 보인다.
+var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&|$)/.test(location.search);
+</script>
+<!--
+  パーソナルカラー当てゲーム — Claude v2
+  · 단일 파일. 외부 라이브러리·웹폰트·서버 전송·저장 없음.
+    밖으로 나가는 주소는 X 공유 링크(사용자가 눌렀을 때)와, 위 설정을 채웠을 때의 AdSense·제휴 링크뿐.
+  · 게임 이름의 상표 조회는 아직 하지 않음.
+  · 문항과 우도표는 실데이터로 학습하기 전의 "초기 가정치".
+-->
+<style>
+:root{
+  --bg:#FFF8F3; --ink:#2B2230; --surface:#FFFFFF;
+  --lav:#F4A261; --lav-press:#EC8E45; --lav-deep:#A8541A; --lav-soft:#FDEBDC;
+  --muted:#6B6170; --line:rgba(43,34,48,.14); --line-strong:rgba(43,34,48,.26); --track:rgba(43,34,48,.08);
+  --ad:#A9A1AD;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
+    --lav-deep:#F8C9A0; --lav-soft:#3A2A1E;
+    --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --track:rgba(246,238,245,.11);
+    --ad:#766C7C;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html[lang="ja"]{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
+html[lang="ko"]{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html[lang="ja"] body{line-break:strict;overflow-wrap:anywhere}
+html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
+/* 일본어 큰 글자는 문절(<wbr>) 단위로만 줄바꿈 — 낱말 한가운데서 끊기지 않게 */
+html[lang="ja"] .phr{word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+
+.app{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+main{flex:1}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin-bottom:18px}
+.brand{font-size:13px;font-weight:700;color:var(--lav-deep);margin:0}
+.brand.off{visibility:hidden}
+.lang{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:var(--track)}
+.lang button{min-height:40px;padding:0 14px;white-space:nowrap;border:0;border-radius:999px;background:transparent;font-size:13px;font-weight:600;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:10px 16px;border-radius:16px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none}
+.btn:active{background:var(--lav-soft);border-color:var(--lav)}
+.btn[aria-pressed="true"]{background:var(--lav-soft);border-color:var(--lav-deep);border-width:2px}
+.btn-primary{background:var(--lav);border-color:var(--lav);color:#2B2230;font-size:17px}
+.btn-primary:active{background:var(--lav-press);border-color:var(--lav-press)}
+.btn-primary:disabled{opacity:.45;cursor:default}
+.btn-x{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn-x:active{background:var(--ink);border-color:var(--ink);opacity:.85}
+.link{display:block;min-height:44px;margin:10px auto 0;padding:8px 14px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.link:disabled{visibility:hidden}
+
+.band{display:block;width:100%;height:auto;overflow:visible}
+
+/* 시작 화면 */
+h1{font-size:28px;font-weight:800;line-height:1.3;letter-spacing:-.01em;margin:6px 0 14px}
+h1 .beta{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;white-space:nowrap}
+.lead{margin:0 0 26px}
+.trio{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:14px}
+.trio li{display:grid;grid-template-columns:5.8em 1fr;align-items:center;gap:14px;font-size:15px;font-weight:700}
+.pick{margin:0 0 26px}
+.pick p{font-size:14px;font-weight:700;margin:0 0 10px}
+.pick .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+.note + .note{margin-top:6px}
+.note-strong{color:var(--ink);font-weight:600}
+
+/* 문항 화면 */
+.progress{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.progress b{font-size:17px;font-weight:800;color:var(--ink)}
+.pbar{height:4px;border-radius:2px;background:var(--track);margin:8px 0 18px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:2px;background:var(--lav);transition:width .3s ease}
+.gauge{margin:0 0 24px}
+.gauge-cap{font-size:12px;color:var(--muted);margin:0 0 2px}
+.gauge-row{height:10px;border-radius:5px;background:var(--track);margin-top:7px;overflow:hidden}
+.gauge-row i{display:block;height:100%;border-radius:5px;background:var(--lav);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.gauge-cols{display:flex;align-items:flex-end;gap:6px;height:56px;margin-top:8px;padding:0 2px;border-bottom:2px solid var(--track)}
+.gauge-cols i{flex:1;display:block;min-height:3px;border-radius:5px 5px 0 0;background:var(--lav);transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.q{font-size:22px;font-weight:700;line-height:1.5;margin:0 0 8px;text-wrap:pretty}
+.hint{font-size:13px;color:var(--muted);margin:0 0 18px;min-height:1.6em}
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border-radius:16px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;line-height:1.35;text-align:left}
+.choice .mark{flex:none;width:28px;font-size:19px;font-weight:800;line-height:1;text-align:center;color:var(--lav-deep)}
+.choice-unk{background:transparent;border-style:dashed}
+.choice-unk .mark{color:var(--muted)}
+.choice:active,.choice.picked{border-color:var(--lav);border-style:solid;background:var(--lav-soft)}
+.choice:disabled{cursor:default}
+.suspense{font-size:22px;font-weight:700;line-height:1.5;margin:28px 0}
+
+/* 결과 화면 */
+.badge{display:inline-block;font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:999px;padding:5px 12px;margin:0 0 22px}
+.res-label{color:var(--muted);margin:0}
+.res-name{font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;white-space:nowrap}
+.res-band{margin:0 0 22px}
+.res-line{font-size:17px;font-weight:600;margin:0 0 16px;text-wrap:pretty}
+.fits{font-size:13px;color:var(--muted);margin:0 0 8px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.chips li{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--lav-soft)}
+.runner{font-size:13px;color:var(--muted);margin:14px 0 0}
+.reveal .res-name{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.reveal .res-band{animation:draw .7s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes draw{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+
+.sec{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
+.sec h2{font-size:16px;font-weight:800;margin:0 0 4px}
+.sec .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+.sec p{margin:0}
+.bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.bars li{display:grid;grid-template-columns:6.4em 1fr;align-items:center;gap:14px;font-size:15px;font-weight:700}
+.bars.dense{gap:8px}
+.bars.dense li{font-size:14px;font-weight:600}
+.bars li.top-row{font-weight:800}
+.bar{height:16px;border-radius:8px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;min-width:10px;border-radius:8px;border:1.5px solid;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+.chart{display:block;width:100%;height:auto;margin-top:12px;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart .r1{stroke-dasharray:7 6}
+.chart .r2{stroke-dasharray:.1 6.5}
+.chart text{fill:var(--ink)}
+.chart .lbl,.chart .mk-t{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.chart .lbl{font-size:12px;font-weight:700}
+.chart .ax{font-size:11px;fill:var(--muted)}
+.chart .mk{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
+.chart .mk-t{font-size:11px;font-weight:700}
+
+.fb .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fb .btn{min-height:52px;font-size:14px;padding:8px 6px}
+.fb-msg{margin-top:12px!important;font-size:14px;font-weight:600}
+
+/* 제휴 추천 자리: 링크를 넣기 전에도 PR 표기와 자리가 보임 */
+.aff .pr{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line-strong);border-radius:4px;padding:2px 6px;margin:0 0 10px}
+.aff-empty{border:2px dashed var(--ad);border-radius:12px;padding:16px 12px;font-size:13px;color:var(--muted);text-align:center}
+
+.share{display:grid;gap:10px;margin-top:14px}
+.share .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.retry{margin-top:28px}
+
+/* 광고 자리: 회색 점선, 위아래 버튼과 28px 띄움. 설정을 채우기 전에는 비어 있음 */
+.ad{margin:28px 0 0;min-height:100px;border:2px dashed var(--ad);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px;font-size:12px;color:var(--muted);text-align:center}
+.ad.live{border:0;padding:0;display:block;min-height:0}
+.ad.off{display:none}
+/* 질문 화면의 광고는 답 버튼에서 150px 이상 뗀다 (AdSense 게임 플레이 페이지 안내: 게임에서 150px 이상 권장) */
+#ad-quiz{margin-top:150px}
+
+details.review{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+details.review summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+details.review summary::-webkit-details-marker{display:none}
+details.review summary::after{content:"+";font-size:20px;font-weight:500;color:var(--muted)}
+details.review[open] summary::after{content:"−"}
+details.review ol{margin:4px 0 0;padding:0 0 0 1.6em;font-size:14px}
+details.review li{margin-bottom:10px}
+details.review li span{display:block;font-size:13px;color:var(--muted)}
+
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot p{margin:0 0 4px}
+
+.modal{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(23,19,26,.74)}
+.sheet{width:100%;max-width:430px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:16px;border-radius:24px;background:var(--bg)}
+.sheet img{display:block;max-width:100%;max-height:54vh;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
+.sheet .hint{margin:0;min-height:0;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <p class="brand" id="brand"></p>
+    <div class="lang" role="group" aria-label="言語 / 언어">
+      <button type="button" data-act="lang" data-lang="ja" aria-pressed="true" lang="ja">日本語</button>
+      <button type="button" data-act="lang" data-lang="ko" aria-pressed="false" lang="ko">한국어</button>
+    </div>
+  </header>
+  <main>
+    <section id="s-start"></section>
+    <section id="s-quiz" hidden></section>
+    <!-- 광고 ① 질문 화면 아래 배너 (답 버튼에서 150px 이상). 질문 사이에 뜨는 전면·팝업 광고는 쓰지 않음 -->
+    <div class="ad" id="ad-quiz" hidden></div>
+    <section id="s-result" hidden></section>
+    <!-- 광고 ② 결과 화면 배너 -->
+    <div class="ad" id="ad-result" hidden></div>
+    <noscript><p>このゲームは JavaScript を有効にするとあそべます。 / 자바스크립트를 켜야 플레이할 수 있어요.</p></noscript>
+  </main>
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script id="engine">
+/* ─────────────────────────────────────────────────────────────────────────
+   판정 엔진 (DOM 없음 · Node 에서도 그대로 실행 가능 · 다섯 게임 공용)
+
+   · 후보(타입 또는 사이즈 칸)마다 사전확률을 두고, 문항마다 "그 후보인 사람이 '그렇다'고 답할 확률"
+     P(yes|type) 표로 갱신한다.   그렇다 → log p   /   아니다 → log(1 − p)   /   모르겠다 → 변화 없음
+   · 겹치는 지표 묶음(grp): 같은 묶음의 '그렇다'는 나온 차례대로 1.00 → 0.90 → 0.85 → 0.80(이후 0.80)을 곱한다.
+     묶음에 cap 이 있으면, 그 묶음의 '그렇다'로 target 타입이 다른 타입보다 앞서는 로그우도 차이를 cap 까지만 인정한다.
+     묶음에 sym 이 켜져 있으면 '아니다'에도 같은 감쇠·상한을 건다(문항이 많은 묶음의 타입만 손해 보지 않게).
+     2탄은 08번 방 합의대로 '그렇다'에만 건다.
+   · 다음 문항은 남은 문항 가운데 "기대 정보이득"이 가장 큰 것(지금 추정 부근에서 답이 가장 잘 갈리는 것).
+     처음 두 문항만 상위 넷 가운데서 무작위로 고른다.
+   · minQ 문항 전에는 끝나지 않고, 그 뒤로는 1위 확률이 stopTop 을 넘거나 더 좁혀 줄 문항이 없으면 일찍 단정한다.
+
+   ※ 모든 p 값은 "초기 가정치"다. 실제 응답 자료로 학습한 값이 아니므로 확률은 화면에 숫자로 보이지 않는다.
+   ───────────────────────────────────────────────────────────────────────── */
+var HG = (function () {
+  'use strict';
+  var DECAY = [1.00, 0.90, 0.85, 0.80];
+  var CLOSE_GAP = 0.12;   // 1·2위 차이가 이보다 작으면 "끝까지 고민한 후보"를 함께 보여 줌
+  var MIN_INFORMED = 3;   // '그렇다/아니다'가 이보다 적으면 찍지 않음
+
+  // model: { types:[…], prior:[…], questions:[{ p:[…], grp }], groups:{ name:{ target, cap } } }
+  // answers: [{ q: 문항 인덱스, a: 'y' | 'n' | 'u' }] — 반드시 "답한 순서대로"
+  function logScores(model, answers) {
+    var n = model.prior.length, L = model.prior.map(Math.log), G = {}, names = [];
+    var i, t, q, a, g, d, def;
+    for (i = 0; i < answers.length; i++) {
+      q = model.questions[answers[i].q]; a = answers[i].a;
+      if (a !== 'y' && a !== 'n') continue;
+      def = q.grp && model.groups && model.groups[q.grp];
+      if (q.grp && (a === 'y' || (def && def.sym))) {
+        g = G[q.grp];
+        if (!g) { g = G[q.grp] = { k: 0, v: new Array(n).fill(0), kn: 0, w: new Array(n).fill(0) }; names.push(q.grp); }
+        if (a === 'y') {
+          d = DECAY[Math.min(g.k, DECAY.length - 1)]; g.k++;
+          for (t = 0; t < n; t++) g.v[t] += d * Math.log(q.p[t]);
+        } else {   // sym 묶음: '아니다'도 같은 방식으로 감쇠
+          d = DECAY[Math.min(g.kn, DECAY.length - 1)]; g.kn++;
+          for (t = 0; t < n; t++) g.w[t] += d * Math.log(1 - q.p[t]);
+        }
+      } else {
+        for (t = 0; t < n; t++) L[t] += Math.log(a === 'y' ? q.p[t] : 1 - q.p[t]);
+      }
+    }
+    for (i = 0; i < names.length; i++) {
+      g = G[names[i]]; def = model.groups && model.groups[names[i]];
+      if (def && def.cap != null) {
+        for (t = 0; t < n; t++) if (t !== def.target) {
+          g.v[t] = Math.max(g.v[t], g.v[def.target] - def.cap);   // '그렇다'로 target 이 앞서는 폭
+          g.w[t] = Math.min(g.w[t], g.w[def.target] + def.cap);   // '아니다'로 target 이 뒤처지는 폭(sym 묶음만 값이 있음)
+        }
+      }
+      for (t = 0; t < n; t++) L[t] += g.v[t] + g.w[t];
+    }
+    return L;
+  }
+  function softmax(L) {
+    var m = Math.max.apply(null, L), s = 0, e = L.map(function (v) { var x = Math.exp(v - m); s += x; return x; });
+    return e.map(function (v) { return v / s; });
+  }
+  function posterior(model, answers) { return softmax(logScores(model, answers)); }
+  function entropy(p) { var h = 0, i; for (i = 0; i < p.length; i++) if (p[i] > 0) h -= p[i] * Math.log(p[i]) / Math.LN2; return h; }
+
+  // 남은 문항을 기대 정보이득(bit) 큰 순서로
+  function rankQuestions(model, answers) {
+    var post = posterior(model, answers), h0 = entropy(post), asked = {}, out = [], i, t, py, hy, hn;
+    for (i = 0; i < answers.length; i++) asked[answers[i].q] = 1;
+    for (i = 0; i < model.questions.length; i++) {
+      if (asked[i] || model.questions[i].off) continue;
+      py = 0; for (t = 0; t < post.length; t++) py += post[t] * model.questions[i].p[t];
+      hy = entropy(posterior(model, answers.concat([{ q: i, a: 'y' }])));
+      hn = entropy(posterior(model, answers.concat([{ q: i, a: 'n' }])));
+      out.push({ q: i, gain: h0 - py * hy - (1 - py) * hn });
+    }
+    out.sort(function (a, b) { return b.gain - a.gain || a.q - b.q; });
+    return out;
+  }
+  function pick(model, answers, rnd) {
+    var r = rankQuestions(model, answers);
+    if (!r.length) return -1;
+    if (answers.length < 2) return r[Math.floor((rnd || Math.random)() * Math.min(4, r.length))].q;
+    return r[0].q;
+  }
+  // rule: { minQ, maxQ, stopTop, minGain }
+  function shouldStop(model, answers, rule) {
+    var n = answers.length, p, r;
+    if (n >= rule.maxQ) return true;
+    r = rankQuestions(model, answers);
+    if (!r.length) return true;
+    if (n < rule.minQ) return false;
+    p = posterior(model, answers);
+    if (Math.max.apply(null, p) >= rule.stopTop) return true;
+    return r[0].gain < (rule.minGain || 0.01);
+  }
+  function trajectory(model, answers) {
+    var out = [model.prior.slice()], i;
+    for (i = 1; i <= answers.length; i++) out.push(posterior(model, answers.slice(0, i)));
+    return out;
+  }
+  function verdict(model, answers) {
+    var traj = trajectory(model, answers), probs = traj[traj.length - 1];
+    var rank = probs.map(function (_, i) { return i; }).sort(function (a, b) { return probs[b] - probs[a] || a - b; });
+    var top = rank[0], second = rank[1], informed = 0, i, gain, decisive = null, best = 1e-9;
+    for (i = 0; i < answers.length; i++) if (answers[i].a !== 'u') informed++;
+    var undecided = informed < MIN_INFORMED || probs[top] - probs[second] < 1e-9;
+    if (!undecided) {
+      for (i = 0; i < answers.length; i++) {
+        if (answers[i].a === 'u') continue;
+        gain = traj[i + 1][top] - traj[i][top];     // 1위 후보를 가장 많이 끌어올린 답 = 결정타
+        if (gain > best) { best = gain; decisive = { step: i, q: answers[i].q, a: answers[i].a }; }
+      }
+    }
+    return { probs: probs, rank: rank, top: top, second: second, undecided: undecided,
+      close: !undecided && probs[top] - probs[second] < CLOSE_GAP, decisive: decisive, trajectory: traj };
+  }
+  return { DECAY: DECAY, logScores: logScores, posterior: posterior, entropy: entropy, rankQuestions: rankQuestions,
+    pick: pick, shouldStop: shouldStop, trajectory: trajectory, verdict: verdict };
+})();
+</script>
+
+<script id="game">
+/* 3탄 パーソナルカラー当てゲーム v1 — 문항 풀 31개, 한 판 7~18문항
+   타입 순서: SP 봄 웜 / SU 여름 쿨 / AU 가을 웜 / WI 겨울 쿨.   p = P(그렇다 | SP, SU, AU, WI) — 전부 초기 가정치.
+   두 축(따뜻함↔차가움, 밝고 맑음↔깊고 차분함)에 대한 흔한 자가 체크 항목을 일상 경험으로 바꿔 물었다.
+   화면 밝기에 좌우되지 않도록 "화면의 색을 보고 고르는" 문항은 없다.
+   묶음(g): earth 흙빛·깊은 색 → AU / mono 검정·강한 대비 → WI / pastel 옅고 부드러운 색 → SU / bright 밝고 맑은 색 → SP (묶음마다 상한 2.4, '아니다'에도 같은 감쇠·상한) */
+var Q = [
+  { p: [0.78, 0.22, 0.82, 0.20],              ja: ['ゴールドのアクセサリーのほうが、シルバーより肌になじむ', ''], ko: ['골드 액세서리가 실버보다 피부에 잘 어울린다', ''] },
+  { p: [0.25, 0.78, 0.20, 0.80],              ja: ['シルバーやプラチナのアクセサリーをつけると、顔まわりがすっきり見える', ''], ko: ['실버나 플래티넘 액세서리를 하면 얼굴 주변이 깔끔해 보인다', ''] },
+  { p: [0.72, 0.40, 0.82, 0.15],              ja: ['真っ白のシャツより、アイボリーや生成りのほうが顔色がよく見える', ''], ko: ['새하얀 셔츠보다 아이보리나 크림색이 얼굴빛을 좋아 보이게 한다', ''] },
+  { p: [0.35, 0.45, 0.15, 0.82], g: 'mono',   ja: ['真っ白のシャツを着ると、顔がぱっと明るく見える', ''], ko: ['새하얀 셔츠를 입으면 얼굴이 확 밝아 보인다', ''] },
+  { p: [0.80, 0.20, 0.65, 0.18],              ja: ['オレンジやコーラル系のリップが、いちばんしっくりくる', ''], ko: ['오렌지나 코랄 계열 립이 가장 잘 어울린다', ''] },
+  { p: [0.20, 0.80, 0.15, 0.65],              ja: ['青みピンクやローズ系のリップが、いちばんしっくりくる', ''], ko: ['푸른 기 도는 핑크나 로즈 계열 립이 가장 잘 어울린다', ''] },
+  { p: [0.55, 0.25, 0.85, 0.20], g: 'earth',  ja: ['ブラウンやテラコッタのアイシャドウが、いちばんなじむ', ''], ko: ['브라운이나 테라코타 아이섀도가 가장 잘 어울린다', ''] },
+  { p: [0.20, 0.75, 0.30, 0.75],              ja: ['グレーやネイビーの服を着ると、落ち着いてきれいに見える', ''], ko: ['그레이나 네이비 옷을 입으면 차분하고 깔끔해 보인다', ''] },
+  { p: [0.20, 0.60, 0.12, 0.75],              ja: ['ベージュやキャメルの服を着ると、顔がぼんやり見える', ''], ko: ['베이지나 캐멀 옷을 입으면 얼굴이 흐릿해 보인다', ''] },
+  { p: [0.40, 0.12, 0.85, 0.12], g: 'earth',  ja: ['カーキやマスタードの服が、しっくりくる', ''], ko: ['카키나 머스터드 옷이 잘 어울린다', ''] },
+  { p: [0.20, 0.25, 0.40, 0.85], g: 'mono',   ja: ['黒い服を着ると、引きしまってよく似合うと言われる', ''], ko: ['검은 옷을 입으면 또렷해 보이고 잘 어울린다는 말을 듣는다', ''] },
+  { p: [0.55, 0.85, 0.10, 0.25], g: 'pastel', ja: ['水色やラベンダー、ミントなどのパステルカラーが、しっくりくる', ''], ko: ['하늘색이나 라벤더, 민트 같은 파스텔 색이 잘 어울린다', ''] },
+  { p: [0.50, 0.12, 0.20, 0.85],              ja: ['真っ赤やロイヤルブルーなど、あざやかな色を着ても、色に負けない', ''], ko: ['새빨강이나 로열 블루처럼 선명한 색을 입어도 색에 묻히지 않는다', ''] },
+  { p: [0.18, 0.80, 0.60, 0.15], g: 'pastel', ja: ['スモーキーピンクやグレージュなど、くすみカラーがしっくりくる', ''], ko: ['스모키 핑크나 그레이지 같은 뮤트 톤이 잘 어울린다', ''] },
+  { p: [0.12, 0.25, 0.85, 0.65],              ja: ['ボルドーやダークグリーン、こげ茶など、深い色がしっくりくる', ''], ko: ['버건디나 다크 그린, 짙은 갈색 같은 깊은 색이 잘 어울린다', ''] },
+  { p: [0.85, 0.35, 0.25, 0.20], g: 'bright', ja: ['明るい黄色や黄緑、アプリコットを着ると、顔が明るく見える', ''], ko: ['밝은 노랑이나 연두, 살구색을 입으면 얼굴이 밝아 보인다', ''] },
+  { p: [0.78, 0.35, 0.60, 0.12],              ja: ['髪を明るい茶色にすると、よくなじむ', ''], ko: ['머리를 밝은 갈색으로 하면 잘 어울린다', ''] },
+  { p: [0.15, 0.40, 0.35, 0.85], g: 'mono',   ja: ['黒髪や暗い髪色のほうが、顔立ちがはっきり見える', ''], ko: ['검은 머리나 어두운 머리색일 때 이목구비가 또렷해 보인다', ''] },
+  { p: [0.20, 0.80, 0.30, 0.45], g: 'pastel', ja: ['アッシュ系やグレージュ系の髪色がなじむ', ''], ko: ['애쉬나 그레이지 계열 머리색이 잘 어울린다', ''] },
+  { p: [0.75, 0.45, 0.45, 0.15],              ja: ['瞳の色は、明るい茶色のほうだ', ''], ko: ['눈동자 색이 밝은 갈색인 편이다', ''] },
+  { p: [0.20, 0.30, 0.40, 0.82], g: 'mono',   ja: ['瞳は黒に近い濃い色で、白目とのコントラストがはっきりしている', ''], ko: ['눈동자가 검정에 가까운 짙은 색이고, 흰자와의 대비가 뚜렷하다', ''] },
+  { p: [0.60, 0.25, 0.78, 0.40],              ja: ['日に焼けると、赤くなるより、小麦色になりやすい', ''], ko: ['햇볕에 타면 빨개지기보다 구릿빛으로 변하는 편이다', ''] },
+  { p: [0.82, 0.25, 0.60, 0.15], g: 'bright', ja: ['チークは、ピーチやアプリコット系がなじむ', ''], ko: ['블러셔는 피치나 살구 계열이 잘 어울린다', ''] },
+  { p: [0.65, 0.72, 0.25, 0.20],              ja: ['デニムは、濃いインディゴより、色落ちした明るいブルーのほうがしっくりくる', ''], ko: ['데님은 짙은 인디고보다 물 빠진 밝은 블루가 잘 어울린다', ''] },
+  { p: [0.20, 0.65, 0.80, 0.15],              ja: ['ツヤのあるものより、マットな（つや消しの）アクセサリーがなじむ', ''], ko: ['광택 있는 것보다 매트한(무광) 액세서리가 잘 어울린다', ''] },
+  { p: [0.72, 0.30, 0.20, 0.80],              ja: ['キラキラ光るアクセサリーやサテンをつけても、派手に見えすぎない', ''], ko: ['반짝이는 액세서리나 새틴을 걸쳐도 지나치게 화려해 보이지 않는다', ''] },
+  { p: [0.15, 0.30, 0.20, 0.88], g: 'mono',   ja: ['白と黒だけのモノトーンコーデが、しっくりくる', ''], ko: ['흰색과 검정만으로 맞춘 모노톤 코디가 잘 어울린다', ''] },
+  { p: [0.45, 0.15, 0.88, 0.12], g: 'earth',  ja: ['ベージュ・ブラウン・オリーブのアースカラーでまとめると、しっくりくる', ''], ko: ['베이지·브라운·올리브 같은 어스 컬러로 맞추면 잘 어울린다', ''] },
+  { p: [0.18, 0.70, 0.22, 0.82],              ja: ['赤いリップなら、朱色寄りより、青みのある赤のほうがなじむ', ''], ko: ['빨간 립이라면 주홍빛보다 푸른 기 도는 빨강이 잘 어울린다', ''] },
+  { p: [0.68, 0.25, 0.72, 0.25],              ja: ['手首の内側の血管が、青や紫より、緑っぽく見える', '自然光の下で見てみてください'], ko: ['손목 안쪽 핏줄이 파랑이나 보라보다 초록빛으로 보인다', '자연광 아래에서 봐 주세요'] },
+  { p: [0.65, 0.18, 0.75, 0.30],              ja: ['ファンデーションは、ピンク系より、黄みのあるオークル系がなじむ', ''], ko: ['파운데이션은 핑크 계열보다 노란 기 도는 오클 계열이 잘 어울린다', ''] }
+];
+var GAME = {
+  id: 'pcolor', minQ: 7, maxQ: 18, stopTop: 0.90, ordinal: false, feedback: false, variants: null,
+  types: [{ key: 'SP', color: '#F4A261' }, { key: 'SU', color: '#B79CED' }, { key: 'AU', color: '#90BE6D' }, { key: 'WI', color: '#5C7AEA' }],
+  prior: [0.25, 0.25, 0.25, 0.25],
+  groups: { earth: { target: 2, cap: 2.4, sym: true }, mono: { target: 3, cap: 2.4, sym: true }, pastel: { target: 1, cap: 2.4, sym: true }, bright: { target: 0, cap: 2.4, sym: true } },
+  questions: Q.map(function (q) { return { p: q.p, grp: q.g }; }),
+  text: {
+    ja: {
+      brand: 'パーソナルカラー当てゲーム', beta: '',
+      lead: 'アクセサリーや服、リップの色が「しっくりくるか」に答えていくと、イエベ春・ブルベ夏・イエベ秋・ブルベ冬のどれかを、さいごに1回だけ言い当てます。',
+      notes: ['画面の明るさに左右されないよう、色を見て選ぶ質問はありません。'],
+      disclaimer: '※ 診断ではなくエンタメ用の推定です',
+      resLabel: 'わたしの推定タイプは…', hashtag: 'パーソナルカラー当てゲーム',
+      share: function (n) { return 'アクセや服の「しっくり」だけで、わたしのカラータイプを当ててみた。\n→ ' + n + '\n結果はエンタメ推定です'; },
+      aff: function (n) { return n + 'に合うコスメを見る'; },
+      types: {
+        SP: { name: 'イエベ春', line: '明るく澄んだ、あたたかみのある色がなじむタイプ。', chips: ['コーラル', 'アプリコット', '明るい黄緑'] },
+        SU: { name: 'ブルベ夏', line: 'やわらかくて涼しげな、明るめの色がなじむタイプ。', chips: ['ラベンダー', 'ローズピンク', '水色'] },
+        AU: { name: 'イエベ秋', line: '深みがあって落ち着いた、あたたかい色がなじむタイプ。', chips: ['テラコッタ', 'カーキ', 'マスタード'] },
+        WI: { name: 'ブルベ冬', line: 'はっきりして澄んだ、コントラストの強い色がなじむタイプ。', chips: ['真っ白', '黒', 'ロイヤルブルー'] }
+      },
+      q: Q.map(function (q) { return q.ja; })
+    },
+    ko: {
+      brand: '퍼스널컬러 맞히기', beta: '',
+      lead: '액세서리나 옷, 립 색이 어울렸던 경험에 답하다 보면, 봄 웜·여름 쿨·가을 웜·겨울 쿨 중 하나를 마지막에 딱 한 번 맞혀 봅니다.',
+      notes: ['화면 밝기에 좌우되지 않도록, 색을 보고 고르는 질문은 없어요.'],
+      disclaimer: '※ 진단이 아닌 엔터테인먼트용 추정입니다',
+      resLabel: '제가 추정한 타입은…', hashtag: '퍼스널컬러맞히기',
+      share: function (n) { return '액세서리랑 옷 경험만으로 내 컬러 타입을 맞혀 봤어요.\n→ ' + n + '\n결과는 재미로 보는 추정이에요'; },
+      aff: function (n) { return n + ' 추천 코스메틱 보기'; },
+      types: {
+        SP: { name: '봄 웜', line: '밝고 맑은, 따뜻한 색이 잘 어울리는 타입.', chips: ['코랄', '살구색', '밝은 연두'] },
+        SU: { name: '여름 쿨', line: '부드럽고 시원한, 밝은 톤의 색이 잘 어울리는 타입.', chips: ['라벤더', '로즈 핑크', '하늘색'] },
+        AU: { name: '가을 웜', line: '깊이 있고 차분한, 따뜻한 색이 잘 어울리는 타입.', chips: ['테라코타', '카키', '머스터드'] },
+        WI: { name: '겨울 쿨', line: '선명하고 맑은, 대비가 강한 색이 잘 어울리는 타입.', chips: ['순백', '검정', '로열 블루'] }
+      },
+      q: Q.map(function (q) { return q.ko; })
+    }
+  }
+};
+if (!GAME.build) GAME.build = function () { return { types: GAME.types, prior: GAME.prior, questions: GAME.questions, groups: GAME.groups || {} }; };
+if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAME: GAME };
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+
+  /* 다섯 게임이 같이 쓰는 문구. 게임별 문구(제목·문항·타입 설명)는 GAME.text 에 있음 */
+  var COMMON = {
+    ja: {
+      start: 'はじめる',
+      meta: function (a, b) { return a + '〜' + b + '問、1〜2分で終わります。登録はいりません。'; },
+      privacy: '答えはこの画面の中だけで計算し、送信も保存もしません。',
+      assump: '質問と計算に使う数値は、実データで学習する前の仮の初期値です。',
+      pick: 'どちらであそびますか',
+      gaugeCap: 'いまの見こみ（名前はさいごに明かします）',
+      gaugeCapOrd: 'いまの見こみ（目もりはさいごに明かします）',
+      max: function (n) { return '最大' + n + '問'; },
+      yes: 'あてはまる', no: 'あてはまらない', unk: 'わからない',
+      back: 'ひとつ前の質問にもどる',
+      suspense: 'さいごに1回だけ、当てます…',
+      fits: 'なじみやすいと言われるもの',
+      runner: '最後まで迷った候補：',
+      barsTitle: '見こみの比べ', barsSub: '棒の長さだけで表しています。',
+      decisiveTitle: '決め手',
+      decisive: function (q, a) { return '「' + q + '」に「' + a + '」と答えたところで、ぐっと傾きました。'; },
+      decisiveNone: '決め手になる答えはありませんでした。',
+      chartTitle: '見こみのうつりかわり',
+      chartStart: 'スタート', chartEnd: function (n) { return n + '問目'; }, chartMark: '決め手',
+      chartAria: function (n) { return '見こみが質問ごとに動いた様子の折れ線グラフ。さいごは' + n + 'がいちばん上。'; },
+      fbTitle: '当たっていましたか', fbHit: 'ぴったり', fbLow: 'もっと小さい', fbHigh: 'もっと大きい',
+      fbHitMsg: 'やった、当たりました。', fbMissMsg: 'おしい。教えてくれてありがとう（この答えは送信も保存もしません）。',
+      affTitle: 'おすすめ', pr: 'PR・アフィリエイト広告', affSoon: '（準備中）',
+      shareTitle: 'シェアする', shareX: 'Xでポストする',
+      copy: 'シェア文をコピーする', copied: 'コピーしました', copyFail: 'コピーできませんでした',
+      card11: '画像カードを作る 1:1', card916: '画像カードを作る 9:16',
+      retry: 'もう一度あそぶ', home: 'はじめの画面にもどる', review: '答えた質問を見る',
+      undecidedTitle: '今回は|決めきれませんでした',
+      undecidedText: '「わからない」が多かったり、見こみが並んだままだったりして、ひとつに絞れませんでした。答えられる質問だけでも選ぶと、当てられるようになります。',
+      ad: '広告スペース（AdSense・承認前は無効）',
+      modalTitle: '画像カード', modalSave: '画像を保存する', modalShare: '画像を共有する', modalClose: 'とじる',
+      modalHint: '保存できないときは、画像を長押ししてください。'
+    },
+    ko: {
+      start: '시작하기',
+      meta: function (a, b) { return a + '~' + b + '문항, 1~2분이면 끝나요. 가입은 필요 없어요.'; },
+      privacy: '답은 이 화면 안에서만 계산하고, 전송도 저장도 하지 않아요.',
+      assump: '문항과 계산에 쓰는 값은 실제 데이터로 학습하기 전의 초기 가정치입니다.',
+      pick: '어느 쪽으로 할까요',
+      gaugeCap: '지금의 기울기 (이름은 마지막에 공개해요)',
+      gaugeCapOrd: '지금의 기울기 (눈금은 마지막에 공개해요)',
+      max: function (n) { return '최대 ' + n + '문항'; },
+      yes: '그렇다', no: '아니다', unk: '모르겠다',
+      back: '이전 질문으로 돌아가기',
+      suspense: '마지막에 딱 한 번, 맞혀 볼게요…',
+      fits: '잘 어울린다고 알려진 것',
+      runner: '끝까지 고민한 후보: ',
+      barsTitle: '기울기 비교', barsSub: '막대 길이로만 보여 드려요.',
+      decisiveTitle: '결정타',
+      decisive: function (q, a) { return "'" + q + "'에 '" + a + "'라고 답한 순간 확 기울었어요."; },
+      decisiveNone: '결정타가 된 답은 없었어요.',
+      chartTitle: '기울기가 바뀐 흐름',
+      chartStart: '시작', chartEnd: function (n) { return n + '번째'; }, chartMark: '결정타',
+      chartAria: function (n) { return '기울기가 질문마다 움직인 흐름을 그린 꺾은선 그래프. 마지막에는 ' + n + '이(가) 가장 위.'; },
+      fbTitle: '맞았나요?', fbHit: '딱 맞아요', fbLow: '더 작아요', fbHigh: '더 커요',
+      fbHitMsg: '와, 맞혔네요.', fbMissMsg: '아깝네요. 알려 주셔서 고마워요 (이 답은 전송도 저장도 하지 않아요).',
+      affTitle: '추천', pr: '제휴 링크 · 광고', affSoon: ' (준비 중)',
+      shareTitle: '공유하기', shareX: 'X에 올리기',
+      copy: '공유 문구 복사하기', copied: '복사했어요', copyFail: '복사하지 못했어요',
+      card11: '이미지 카드 만들기 1:1', card916: '이미지 카드 만들기 9:16',
+      retry: '다시 하기', home: '처음 화면으로 돌아가기', review: '답한 질문 보기',
+      undecidedTitle: '이번에는 하나로 정하지 못했어요',
+      undecidedText: "'모르겠다'가 많거나 후보가 나란히 남아서 하나로 좁히지 못했어요. 답할 수 있는 질문만 골라도 맞힐 수 있게 됩니다.",
+      ad: '광고 자리 (AdSense · 승인 전 비활성)',
+      modalTitle: '이미지 카드', modalSave: '이미지 저장하기', modalShare: '이미지 공유하기', modalClose: '닫기',
+      modalHint: '저장이 안 되면 이미지를 길게 눌러 주세요.'
+    }
+  };
+
+  var RULE = { minQ: GAME.minQ, maxQ: GAME.maxQ, stopTop: GAME.stopTop, minGain: GAME.minGain || 0.01 };
+  var state = { lang: 'ja', screen: 'start', variant: GAME.variants ? null : 'x', answers: [], cur: -1, perm: [], busy: false, card: null, model: null };
+  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var darkMode = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  function C() { return COMMON[state.lang]; }
+  function G() { return GAME.text[state.lang]; }
+  function $(sel) { return document.querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  /* 일본어 줄바꿈 후보: 이미 '|' 가 있으면 그대로, 없으면 히라가나 뒤에 한자·가타카나·영숫자가 오는 자리와 읽점 뒤 */
+  function phrase(s) {
+    if (s.indexOf('|') >= 0) return s;
+    var out = '', i, a, b;
+    for (i = 0; i < s.length; i++) {
+      a = s.charAt(i); b = s.charAt(i + 1); out += a;
+      if (!b) break;
+      if (a === '、' || a === '・') out += '|';
+      else if (/[\u3041-\u3096]/.test(a) && !/[おごっ]/.test(a) && /[\u30A1-\u30FA\u4E00-\u9FFF0-9A-Za-z「（]/.test(b)) out += '|';
+    }
+    return out;
+  }
+  function plain(s) { return String(s).replace(/\|/g, ''); }
+  function soft(s) { return state.lang === 'ja' ? esc(phrase(s)).replace(/\|/g, '<wbr>') : esc(plain(s)); }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function ansLabel(a) { var L = C(); return a === 'y' ? L.yes : a === 'n' ? L.no : L.unk; }
+  function shuffle(n) {
+    var p = [], i, j, t;
+    for (i = 0; i < n; i++) p.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = p[i]; p[i] = p[j]; p[j] = t; }
+    return p;
+  }
+  function shade(hex, f) {   // 밝은 배경에서 선·테두리가 묻히지 않게 한 단계 진한 색
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function h(v) { return ('0' + Math.round(v * f).toString(16)).slice(-2); }
+    return '#' + h(r) + h(g) + h(b);
+  }
+  function edge(hex) { return darkMode ? hex : shade(hex, 0.82); }
+
+  function model() { return state.model || (state.model = GAME.build(state.variant, state.lang)); }
+  function typeName(i) { var t = model().types[i]; return t.name ? t.name[state.lang] : G().types[t.key].name; }
+  function typeInfo(i) { var t = model().types[i]; return (G().types && G().types[t.key]) || null; }
+  function qText(qi) {
+    var e = G().q[qi];
+    if (!Array.isArray(e)) e = e[state.variant];
+    return e;
+  }
+
+  /* ── 타입 띠: 기본은 곧은 띠. shape 가 있으면 물결(W)·마디 있는 선(N) — 색 말고 모양으로도 구분되게 ── */
+  function bandPts(shape, w, amp) {
+    var pts = [], i, n;
+    if (shape === 'W') {
+      n = 56;
+      for (i = 0; i <= n; i++) pts.push([w * i / n, amp * Math.sin(Math.PI * 2 * 3.5 * i / n)]);
+      return pts;
+    }
+    if (shape === 'N') {
+      return [[0, 0.3], [0.15, -0.9], [0.29, 0.6], [0.46, -0.5], [0.6, 0.95], [0.77, -0.75], [0.9, 0.35], [1, -0.25]]
+        .map(function (f) { return [f[0] * w, f[1] * amp]; });
+    }
+    return [[0, 0], [w, 0]];
+  }
+  function bandSVG(type, w, h, sw) {
+    var pts = bandPts(type.shape, w - sw, (h - sw) / 2 - 1);
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + r1(p[0]) + ' ' + r1(p[1]); }).join('');
+    var s = '<svg class="band" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">' +
+      '<g transform="translate(' + sw / 2 + ' ' + h / 2 + ')">' +
+      '<path d="' + d + '" fill="none" stroke="' + type.color + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (type.shape === 'N') {
+      pts.slice(1, -1).forEach(function (p) {
+        s += '<circle cx="' + r1(p[0]) + '" cy="' + r1(p[1]) + '" r="' + r1(sw * 0.26) + '" fill="var(--bg)"/>';
+      });
+    }
+    return s + '</g></svg>';
+  }
+
+  /* ── 광고: 설정이 비어 있으면 점선 자리만. 채우면 AdSense 스크립트를 한 번 불러 두 자리에 넣음 ── */
+  var adsReady = false;
+  function initAds() {
+    var slots = [['ad-quiz', ADSENSE_SLOT_TOP], ['ad-result', ADSENSE_SLOT_BOTTOM]];
+    var live = !!ADSENSE_CLIENT_ID;
+    slots.forEach(function (s) {
+      var el = $('#' + s[0]);
+      if (!(live && s[1])) { el.textContent = C().ad; el.className = 'ad' + (SHOW_EMPTY_SLOTS ? '' : ' off'); return; }
+      if (adsReady) return;
+      el.className = 'ad live';
+      el.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' + esc(ADSENSE_CLIENT_ID) +
+        '" data-ad-slot="' + esc(s[1]) + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+    });
+    if (live && !adsReady && (ADSENSE_SLOT_TOP || ADSENSE_SLOT_BOTTOM)) {
+      adsReady = true;
+      var sc = document.createElement('script');
+      sc.async = true; sc.crossOrigin = 'anonymous';
+      sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADSENSE_CLIENT_ID);
+      document.head.appendChild(sc);
+      slots.forEach(function (s) { if (s[1]) (window.adsbygoogle = window.adsbygoogle || []).push({}); });
+    }
+  }
+
+  /* ── 화면 전환 ── */
+  function show(name) {
+    state.screen = name;
+    ['start', 'quiz', 'result'].forEach(function (s) { $('#s-' + s).hidden = s !== name; });
+    $('#ad-quiz').hidden = name !== 'quiz';
+    $('#ad-result').hidden = name !== 'result';
+    renderChrome();
+    window.scrollTo(0, 0);
+  }
+  function renderChrome() {
+    var L = C(), g = G();
+    document.documentElement.lang = state.lang;
+    document.title = g.brand + g.beta;
+    $('#brand').textContent = g.brand + g.beta;
+    $('#brand').className = 'brand' + (state.screen === 'start' ? ' off' : '');
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === state.lang));
+    });
+    $('#foot').innerHTML = (state.screen === 'start' ? '' : '<p>' + esc(g.disclaimer) + '</p>') + '<p>' + esc(L.assump) + '</p><p>' + esc(L.privacy) + '</p>';
+    initAds();
+  }
+  function render() {
+    state.model = null;   // 언어·구분이 바뀌면 사전확률·표를 다시 만든다(답한 내용은 그대로 다시 계산)
+    renderChrome();
+    if (state.screen === 'start') renderStart();
+    else if (state.screen === 'quiz') renderQuiz();
+    else renderResult(false);
+  }
+
+  /* ── 시작 ── */
+  function renderStart() {
+    var L = C(), g = G(), html;
+    html = '<h1>' + esc(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
+      '<p class="lead">' + esc(g.lead) + '</p>';
+    if (GAME.variants) {
+      html += '<div class="pick" role="group" aria-label="' + esc(L.pick) + '"><p>' + esc(L.pick) + '</p><div class="two">' +
+        GAME.variants.map(function (v) {
+          return '<button type="button" class="btn" data-act="variant" data-v="' + v + '" aria-pressed="' + (state.variant === v) + '">' + esc(g.variants[v]) + '</button>';
+        }).join('') + '</div></div>';
+    } else {
+      html += '<ul class="trio" role="list">' + model().types.map(function (t, i) {
+        return '<li><span>' + esc(typeName(i)) + '</span>' + bandSVG(t, 300, 30, 9) + '</li>';
+      }).join('') + '</ul>';
+    }
+    html += '<button type="button" class="btn btn-primary" data-act="start"' + (state.variant ? '' : ' disabled') + '>' + esc(L.start) + '</button>' +
+      '<p class="note">' + esc(L.meta(RULE.minQ, RULE.maxQ)) + '</p>' +
+      g.notes.map(function (n) { return '<p class="note">' + esc(n) + '</p>'; }).join('') +
+      '<p class="note note-strong">' + esc(g.disclaimer) + '</p>';
+    $('#s-start').innerHTML = html;
+  }
+
+  /* ── 문항 ── */
+  function renderQuiz() {
+    var L = C(), n = model().types.length, i, gauge;
+    function choice(a, mark, cls) {
+      return '<button type="button" class="choice ' + cls + '" data-act="ans" data-a="' + a + '">' +
+        '<span class="mark" aria-hidden="true">' + mark + '</span><span>' + esc(ansLabel(a)) + '</span></button>';
+    }
+    if (GAME.ordinal) {   // 사이즈처럼 순서가 있는 후보: 자리 그대로, 눈금 없이 높이만
+      gauge = '<p class="gauge-cap">' + esc(L.gaugeCapOrd) + '</p><div class="gauge-cols">';
+      for (i = 0; i < n; i++) gauge += '<i></i>';
+      gauge += '</div>';
+    } else {              // 타입: 판마다 자리를 섞고, 이름·숫자 없이 길이만
+      gauge = '<p class="gauge-cap">' + esc(L.gaugeCap) + '</p>';
+      for (i = 0; i < n; i++) gauge += '<div class="gauge-row"><i></i></div>';
+    }
+    $('#s-quiz').innerHTML =
+      '<div class="progress"><span><b id="q-num"></b></span><span>' + esc(L.max(RULE.maxQ)) + '</span></div>' +
+      '<div class="pbar" aria-hidden="true"><i id="q-bar"></i></div>' +
+      '<div class="gauge" aria-hidden="true">' + gauge + '</div>' +
+      '<div id="q-live" aria-live="polite"><h2 class="q phr" id="q-text" tabindex="-1"></h2><p class="hint" id="q-hint"></p></div>' +
+      '<div class="choices" id="q-choices">' + choice('y', '○', '') + choice('n', '×', '') + choice('u', '？', 'choice-unk') + '</div>' +
+      '<button type="button" class="link" data-act="back" id="q-back">' + esc(L.back) + '</button>';
+    updateGauge();
+    updateQuestion(false);
+  }
+  function updateGauge() {
+    var p = HG.posterior(model(), state.answers), mx = Math.max.apply(null, p);
+    if (GAME.ordinal) {
+      [].forEach.call(document.querySelectorAll('.gauge-cols i'), function (el, i) { el.style.height = Math.max(5, p[i] / mx * 100) + '%'; });
+    } else {
+      [].forEach.call(document.querySelectorAll('.gauge-row i'), function (el, i) { el.style.width = Math.max(3, p[state.perm[i]] * 100) + '%'; });
+    }
+  }
+  function updateQuestion(focus) {
+    var n = state.answers.length, t = qText(state.cur);
+    $('#q-num').textContent = 'Q' + (n + 1);
+    $('#q-bar').style.width = (n / RULE.maxQ * 100) + '%';
+    $('#q-text').innerHTML = soft(t[0]);
+    $('#q-hint').textContent = t[1] || '';
+    $('#q-back').disabled = n === 0;
+    [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) {
+      b.disabled = false; b.classList.remove('picked');
+    });
+    if (focus) $('#q-text').focus({ preventScroll: true });
+  }
+  function answer(btn) {
+    if (state.busy || state.screen !== 'quiz') return;
+    state.busy = true;
+    state.answers.push({ q: state.cur, a: btn.getAttribute('data-a') });
+    btn.classList.add('picked');
+    [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) { b.disabled = true; });
+    updateGauge();
+    var done = HG.shouldStop(model(), state.answers, RULE);
+    $('#q-bar').style.width = (done ? 100 : state.answers.length / RULE.maxQ * 100) + '%';
+    setTimeout(function () {
+      if (!done) { state.cur = HG.pick(model(), state.answers); state.busy = false; updateQuestion(true); return; }
+      // 마지막 답 뒤: 한 박자 쉬고 한 번만 단정
+      $('#q-live').innerHTML = '<p class="suspense phr">' + soft(C().suspense) + '</p>';
+      $('#q-choices').hidden = true; $('#q-back').hidden = true;
+      setTimeout(function () { state.busy = false; show('result'); renderResult(true); }, reducedMotion ? 0 : 900);
+    }, reducedMotion ? 0 : 420);
+  }
+  function back() {
+    if (state.busy || !state.answers.length) return;
+    state.cur = state.answers.pop().q;   // 방금 답한 문항으로 되돌아감
+    updateGauge();
+    updateQuestion(true);
+  }
+  function startGame() {
+    if (!state.variant) return;
+    state.answers = []; state.model = null; state.busy = false;
+    state.perm = shuffle(model().types.length);
+    state.cur = HG.pick(model(), state.answers);
+    show('quiz');
+    renderQuiz();
+  }
+
+  /* ── 결과 ── */
+  function shareBody(v) { var g = G(); return g.share(typeName(v.top)) + '\n#' + g.hashtag; }
+  function pageUrl() {   // 배포된 뒤(http/https)에만 주소를 붙인다. 쿼리·해시는 넣지 않는다.
+    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  }
+  function chartSVG(v) {
+    var L = C(), traj = v.trajectory, n = traj.length - 1, types = model().types;
+    var W = 340, H = 196, x0 = 8, x1 = 226, yT = 20, yB = 160, i;
+    var shown = v.rank.slice(0, 3), mx = 0;
+    traj.forEach(function (row) { shown.forEach(function (t) { if (row[t] > mx) mx = row[t]; }); });
+    var top = GAME.ordinal ? Math.min(1, Math.max(0.5, mx * 1.08)) : 1;   // 칸이 많은 게임은 세로를 넉넉히 씀(눈금 숫자는 없음)
+    function X(k) { return r1(x0 + (x1 - x0) * k / Math.max(1, n)); }
+    function Y(p) { return r1(yB - (yB - yT) * Math.min(1, p / top)); }
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(L.chartAria(typeName(v.top))) + '">';
+    [0, 0.5, 1].forEach(function (p) {
+      s += '<line class="grid" x1="' + x0 + '" y1="' + r1(yB - (yB - yT) * p) + '" x2="' + x1 + '" y2="' + r1(yB - (yB - yT) * p) + '"/>';
+    });
+    // 상위 세 후보만. 1위 실선 / 2위 파선 / 3위 점선 (색은 후보 색, 끝 라벨은 이름만)
+    shown.slice().reverse().forEach(function (t) {
+      var r = shown.indexOf(t), col = edge(types[t].color), d = '';
+      traj.forEach(function (row, k) { d += (k ? 'L' : 'M') + X(k) + ' ' + Y(row[t]); });
+      s += '<path class="ln r' + r + '" stroke="' + col + '" d="' + d + '"/>' +
+        '<circle fill="' + col + '" cx="' + X(n) + '" cy="' + Y(traj[n][t]) + '" r="4"/>';
+    });
+    var labels = shown.map(function (t) { return { t: t, y: Y(v.probs[t]) + 4 }; });
+    for (i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 15) labels[i].y = labels[i - 1].y + 15;
+    var over = labels[labels.length - 1].y - (yB + 6);
+    if (over > 0) labels.forEach(function (l) { l.y -= over; });
+    labels.forEach(function (l) {
+      s += '<text class="lbl" x="' + (x1 + 12) + '" y="' + r1(l.y) + '">' + esc(typeName(l.t)) + '</text>';
+    });
+    if (v.decisive) {
+      var di = v.decisive.step + 1, cx = X(di), cy = Y(traj[di][v.top]);
+      var left = cx - 10 - 40 >= x0;   // 1위 선은 이 점에서 오른쪽 위로 올라가므로 라벨은 왼쪽 위(자리가 없으면 오른쪽 아래)
+      s += '<circle class="mk" cx="' + cx + '" cy="' + cy + '" r="5.5"/>' +
+        '<text class="mk-t" text-anchor="' + (left ? 'end' : 'start') + '" x="' + r1(left ? cx - 10 : cx + 10) + '" y="' + r1(left ? cy - 6 : cy + 15) + '">' + esc(L.chartMark) + '</text>';
+    }
+    s += '<text class="ax" x="' + x0 + '" y="' + (H - 8) + '">' + esc(L.chartStart) + '</text>' +
+      '<text class="ax" text-anchor="end" x="' + x1 + '" y="' + (H - 8) + '">' + esc(L.chartEnd(n)) + '</text>';
+    return s + '</svg>';
+  }
+  function reviewHTML() {
+    return '<details class="review"><summary>' + esc(C().review) + '</summary><ol>' +
+      state.answers.map(function (a) {
+        return '<li>' + esc(plain(qText(a.q)[0])) + '<span>' + esc(ansLabel(a.a)) + '</span></li>';
+      }).join('') + '</ol></details>';
+  }
+  function affHTML(v) {
+    var L = C(), key = model().types[v.top].key, label = G().aff(typeName(v.top));
+    var url = AFFILIATE_ENABLED && AFFILIATE_LINKS[state.lang] && AFFILIATE_LINKS[state.lang][key];
+    if (!url && !SHOW_EMPTY_SLOTS) return '';
+    return '<section class="sec aff"><h2>' + esc(L.affTitle) + '</h2><p class="pr">' + esc(L.pr) + '</p>' +
+      (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="sponsored nofollow noopener">' + esc(label) + '</a>'
+           : '<p class="aff-empty">' + esc(label + L.affSoon) + '</p>') + '</section>';
+  }
+  function renderResult(animate) {
+    var L = C(), g = G(), m = model(), v = HG.verdict(m, state.answers), el = $('#s-result'), html;
+    if (v.undecided) {
+      el.className = '';
+      el.innerHTML =
+        '<p class="badge">' + esc(g.disclaimer) + '</p>' +
+        '<h1 class="phr" tabindex="-1" id="res-h">' + soft(L.undecidedTitle) + '</h1>' +
+        '<p class="lead">' + esc(L.undecidedText) + '</p>' +
+        '<button type="button" class="btn btn-primary" data-act="start">' + esc(L.retry) + '</button>' +
+        reviewHTML();
+      $('#res-h').focus({ preventScroll: true });
+      return;
+    }
+    var type = m.types[v.top], info = typeInfo(v.top), name = typeName(v.top);
+    var units = 0; Array.from(name).forEach(function (ch) { units += /[\u0020-\u007E]/.test(ch) ? 0.62 : 1.02; });
+    var body = shareBody(v), url = pageUrl();
+    var xHref = 'https://x.com/intent/post?text=' + encodeURIComponent(body) + (url ? '&url=' + encodeURIComponent(url) : '');
+    var mx = Math.max.apply(null, v.probs);
+    var rows = GAME.ordinal ? m.types.map(function (_, i) { return i; }) : v.rank;   // 사이즈는 순서대로, 타입은 1위부터
+    html =
+      '<p class="badge">' + esc(g.disclaimer) + '</p>' +
+      '<p class="res-label">' + esc(g.resLabel) + '</p>' +
+      '<h1 class="res-name" tabindex="-1" id="res-h" style="font-size:min(72px,calc((min(100vw,430px) - 44px) / ' + r1(units) + '))">' + esc(name) + '</h1>' +
+      '<div class="res-band">' + bandSVG(type, 340, 40, 13) + '</div>' +
+      '<p class="res-line phr">' + soft(info ? info.line : g.line) + '</p>' +
+      (info ? '<p class="fits">' + esc(g.fits || L.fits) + '</p><ul class="chips" role="list">' + info.chips.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+      (v.close ? '<p class="runner">' + esc(L.runner + typeName(v.second)) + '</p>' : '') +
+
+      '<section class="sec"><h2>' + esc(L.barsTitle) + '</h2><p class="sub">' + esc(L.barsSub) + '</p>' +
+      '<ol class="bars' + (rows.length > 5 ? ' dense' : '') + '" role="list">' + rows.map(function (t) {
+        var w = GAME.ordinal ? v.probs[t] / mx : v.probs[t];
+        return '<li' + (t === v.top ? ' class="top-row"' : '') + '><span>' + esc(typeName(t)) + '</span><span class="bar" aria-hidden="true">' +
+          '<i style="background:' + m.types[t].color + ';border-color:' + edge(m.types[t].color) + '" data-w="' + r1(w * 100) + '"></i></span></li>';
+      }).join('') + '</ol></section>' +
+
+      (GAME.feedback ? '<section class="sec fb"><h2>' + esc(L.fbTitle) + '</h2><div class="three">' +
+        '<button type="button" class="btn" data-act="fb" data-f="low">' + esc(L.fbLow) + '</button>' +
+        '<button type="button" class="btn" data-act="fb" data-f="hit">' + esc(L.fbHit) + '</button>' +
+        '<button type="button" class="btn" data-act="fb" data-f="high">' + esc(L.fbHigh) + '</button></div>' +
+        '<p class="fb-msg" id="fb-msg" role="status"></p></section>' : '') +
+
+      '<section class="sec"><h2>' + esc(L.decisiveTitle) + '</h2><p>' +
+      esc(v.decisive ? L.decisive(plain(qText(v.decisive.q)[0]), ansLabel(v.decisive.a)) : L.decisiveNone) + '</p></section>' +
+
+      '<section class="sec"><h2>' + esc(L.chartTitle) + '</h2>' + chartSVG(v) + '</section>' +
+
+      affHTML(v) +
+
+      '<section class="sec"><h2>' + esc(L.shareTitle) + '</h2><div class="share">' +
+      '<a class="btn btn-x" id="share-x" href="' + esc(xHref) + '" target="_blank" rel="noopener noreferrer">' + esc(L.shareX) + '</a>' +
+      '<button type="button" class="btn" data-act="copy">' + esc(L.copy) + '</button>' +
+      '<div class="two"><button type="button" class="btn" data-act="card" data-fmt="1x1">' + esc(L.card11) + '</button>' +
+      '<button type="button" class="btn" data-act="card" data-fmt="9x16">' + esc(L.card916) + '</button></div>' +
+      '</div></section>' +
+
+      '<button type="button" class="btn btn-primary retry" data-act="start">' + esc(L.retry) + '</button>' +
+      (GAME.variants ? '<button type="button" class="link" data-act="home">' + esc(L.home) + '</button>' : '') +
+      reviewHTML();
+    el.className = animate ? 'reveal' : '';
+    el.innerHTML = html;
+    var fills = el.querySelectorAll('.bar i');
+    function grow() { [].forEach.call(fills, function (f) { f.style.width = f.getAttribute('data-w') + '%'; }); }
+    if (animate && !reducedMotion) requestAnimationFrame(function () { requestAnimationFrame(grow); }); else grow();
+    $('#res-h').focus({ preventScroll: true });
+  }
+  function feedback(kind) {   // 화면 안에서만 반응. 어디로도 보내거나 남기지 않음
+    var L = C();
+    $('#fb-msg').textContent = kind === 'hit' ? L.fbHitMsg : L.fbMissMsg;
+  }
+
+  /* ── 공유: 문구 복사 ── */
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 1800);
+  }
+  function copyText() {
+    var L = C(), v = HG.verdict(model(), state.answers), url = pageUrl();
+    var text = shareBody(v) + (url ? '\n' + url : '');
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? L.copied : L.copyFail);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(L.copied); }, fallback);
+    } else fallback();
+  }
+
+  /* ── 공유 카드 (Canvas → PNG). 항상 밝은 팔레트. 숫자 없이 이름과 막대 길이만 ── */
+  var CARD = { bg: '#FFF8F3', ink: '#2B2230', lav: '#F4A261', lavDeep: '#A8541A', lavSoft: '#FDEBDC', muted: '#6B6170', track: '#EFE8EA' };
+  var CARD_FONT = {
+    ja: '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",sans-serif',
+    ko: '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif'
+  };
+  function rrect(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function drawBand(g, shape, x, y, w, amp, lw, color, dot) {
+    var pts = bandPts(shape, w, amp);
+    g.save(); g.translate(x, y);
+    g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color;
+    g.beginPath();
+    pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+    g.stroke();
+    if (shape === 'N') {
+      g.fillStyle = dot;
+      pts.slice(1, -1).forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], lw * 0.26, 0, Math.PI * 2); g.fill(); });
+    }
+    g.restore();
+  }
+  function wrapLines(g, text, maxW) {   // 일본어는 문절, 한국어는 어절 단위로 줄을 채운다
+    var ko = state.lang === 'ko', sep = ko ? ' ' : '';
+    var lines = [], line = '';
+    (ko ? plain(text).split(' ') : phrase(text).split('|')).forEach(function (tok) {
+      var test = line ? line + sep + tok : tok;
+      if (!line || g.measureText(test).width <= maxW) line = test;
+      else { lines.push(line); line = tok; }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function drawCard(fmt, v) {
+    var gt = G(), m = model(), type = m.types[v.top], info = typeInfo(v.top), name = typeName(v.top);
+    var story = fmt === '9x16';
+    var W = 1080, H = story ? 1920 : 1080;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    // 9:16 은 위 15%·아래 20% 를 플랫폼 UI 가 가릴 수 있어, 글자는 그 사이(288~1536)에만 둔다
+    var safeTop = story ? Math.round(H * 0.15) : 0, safeBot = story ? Math.round(H * 0.80) : H;
+    var X0 = 96, X1 = W - 96, CW = X1 - X0;
+    var ext = { top: H, bottom: 0 };
+    function font(weight, size) { g.font = weight + ' ' + size + 'px ' + CARD_FONT[state.lang]; }
+    function put(str, x, y, size) {
+      g.fillText(str, x, y);
+      ext.top = Math.min(ext.top, y - size); ext.bottom = Math.max(ext.bottom, y + size * 0.3);
+    }
+    var Y = story
+      ? { brand: 396, label: 560, name: 762, nameSize: 176, band: 858, desc: 1004, descSize: 42, descLH: 64, bars: 1176, barGap: 72, tag: 1430, note: 1492 }
+      : { brand: 132, label: 250, name: 420, nameSize: 164, band: 498, desc: 614, descSize: 40, descLH: 60, bars: 756, barGap: 60, tag: 958, note: 1008 };
+
+    g.fillStyle = CARD.bg; g.fillRect(0, 0, W, H);
+    if (story) {   // 안전영역 밖은 글자 없이 무늬만
+      g.fillStyle = CARD.lavSoft;
+      g.fillRect(0, 0, W, safeTop - 36); g.fillRect(0, safeBot + 36, W, H - safeBot - 36);
+      ['', 'W', 'N'].forEach(function (sh, i) {
+        drawBand(g, sh, 120, 66 + i * 60, W - 240, 13, 12, '#FFFFFF', CARD.lavSoft);
+        drawBand(g, sh, 120, safeBot + 132 + i * 60, W - 240, 13, 12, '#FFFFFF', CARD.lavSoft);
+      });
+    } else {
+      g.strokeStyle = CARD.lav; g.lineWidth = 6; rrect(g, 30, 30, W - 60, H - 60, 44); g.stroke();
+    }
+
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    font(700, 36); g.fillStyle = CARD.lavDeep; put(gt.brand + gt.beta, X0, Y.brand, 36);
+    font(500, 38); g.fillStyle = CARD.muted; put(gt.resLabel, X0, Y.label, 38);
+
+    var size = Y.nameSize;
+    font(800, size);
+    while (g.measureText(name).width > CW && size > 72) { size -= 4; font(800, size); }
+    g.fillStyle = CARD.ink; put(name, X0 - 4, Y.name, size);
+
+    drawBand(g, type.shape, X0 + 13, Y.band, CW - 26, 17, 26, type.color, CARD.bg);   // 타입 포인트 컬러 띠
+
+    var line = info ? info.line : gt.line, dSize = Y.descSize, dLines;
+    font(600, dSize); dLines = wrapLines(g, line, CW);
+    while (dLines.length > 2 && dSize > 28) { dSize -= 2; font(600, dSize); dLines = wrapLines(g, line, CW); }
+    g.fillStyle = CARD.ink;
+    dLines.forEach(function (ln, i) { put(ln, X0, Y.desc + i * Y.descLH, dSize); });
+
+    var mx = Math.max.apply(null, v.probs), nameW = 0;
+    font(700, 30);
+    v.rank.slice(0, 3).forEach(function (t) { nameW = Math.max(nameW, g.measureText(typeName(t)).width); });
+    var trackX = X0 + Math.max(196, Math.ceil(nameW) + 36), trackW = X1 - trackX;
+    v.rank.slice(0, 3).forEach(function (t, i) {   // 상위 세 후보만
+      var cy = Y.bars + i * Y.barGap, col = m.types[t].color;
+      var w = GAME.ordinal ? v.probs[t] / mx : v.probs[t];
+      font(700, 30); g.fillStyle = CARD.ink; put(typeName(t), X0, cy + 11, 30);
+      g.fillStyle = CARD.track; rrect(g, trackX, cy - 11, trackW, 22, 11); g.fill();
+      g.fillStyle = col; g.strokeStyle = shade(col, 0.82); g.lineWidth = 2;
+      rrect(g, trackX, cy - 11, Math.max(22, trackW * w), 22, 11); g.fill(); g.stroke();
+    });
+
+    font(700, 34); g.fillStyle = CARD.lavDeep; put('#' + gt.hashtag, X0, Y.tag, 34);
+    font(500, 24); g.fillStyle = CARD.muted; put(gt.disclaimer, X0, Y.note, 24);
+
+    // QA 용: 글자가 놓인 세로 범위와 안전영역(픽셀)
+    cv.setAttribute('data-text-top', String(Math.round(ext.top)));
+    cv.setAttribute('data-text-bottom', String(Math.round(ext.bottom)));
+    cv.setAttribute('data-safe-top', String(safeTop));
+    cv.setAttribute('data-safe-bottom', String(safeBot));
+    return cv;
+  }
+  function openCard(fmt) {
+    var L = C(), v = HG.verdict(model(), state.answers);
+    if (v.undecided) return;
+    var cv = drawCard(fmt, v);
+    var name = GAME.id + '-' + model().types[v.top].key.toLowerCase() + '-' + fmt + '.png';
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      closeCard();
+      var url = URL.createObjectURL(blob);
+      var file = null;
+      try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
+      var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+      state.card = { url: url, file: file };
+      var md = $('#modal');
+      md.setAttribute('aria-label', L.modalTitle);
+      md.innerHTML = '<div class="sheet">' +
+        '<img id="card-img" alt="' + esc(L.modalTitle + ' ' + (fmt === '9x16' ? '9:16' : '1:1') + ' — ' + typeName(v.top)) + '" src="' + url + '"' +
+        ' data-text-top="' + cv.getAttribute('data-text-top') + '" data-text-bottom="' + cv.getAttribute('data-text-bottom') + '"' +
+        ' data-safe-top="' + cv.getAttribute('data-safe-top') + '" data-safe-bottom="' + cv.getAttribute('data-safe-bottom') + '">' +
+        '<a class="btn btn-primary" id="card-save" href="' + url + '" download="' + name + '">' + esc(L.modalSave) + '</a>' +
+        (canShare ? '<button type="button" class="btn" data-act="card-share">' + esc(L.modalShare) + '</button>' : '') +
+        '<button type="button" class="btn" data-act="card-close" id="card-close">' + esc(L.modalClose) + '</button>' +
+        '<p class="hint">' + esc(L.modalHint) + '</p></div>';
+      md.hidden = false;
+      $('#card-close').focus({ preventScroll: true });
+    }, 'image/png');
+  }
+  function closeCard() {
+    var md = $('#modal');
+    if (state.card) { URL.revokeObjectURL(state.card.url); state.card = null; }
+    md.hidden = true; md.innerHTML = '';
+  }
+  function shareCard() {
+    if (!state.card || !state.card.file || !navigator.share) return;
+    navigator.share({ files: [state.card.file] }).catch(function () {});   // 기기의 공유 시트를 여는 것뿐
+  }
+
+  /* ── 이벤트 ── */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) { if (e.target === $('#modal')) closeCard(); return; }
+    var act = el.getAttribute('data-act');
+    if (act === 'lang') { if (el.getAttribute('data-lang') !== state.lang && !state.busy) { state.lang = el.getAttribute('data-lang'); closeCard(); render(); } }
+    else if (act === 'variant') { state.variant = el.getAttribute('data-v'); state.model = null; renderStart(); }
+    else if (act === 'start') startGame();
+    else if (act === 'home') { state.answers = []; show('start'); renderStart(); }
+    else if (act === 'ans') answer(el);
+    else if (act === 'back') back();
+    else if (act === 'fb') feedback(el.getAttribute('data-f'));
+    else if (act === 'copy') copyText();
+    else if (act === 'card') openCard(el.getAttribute('data-fmt'));
+    else if (act === 'card-close') closeCard();
+    else if (act === 'card-share') shareCard();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('#modal').hidden) closeCard();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
