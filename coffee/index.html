@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="google-adsense-account" content="ca-pub-1329607295886538">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>コーヒーの好み当てゲーム</title>
+<link rel="canonical" href="https://atete.top/coffee/">
+<meta property="og:site_name" content="atete.top">
+<meta property="og:url" content="https://atete.top/coffee/">
+<meta name="description" content="好きなおやつや飲みもの、コーヒーの飲み方に答えると、酸味派・バランス派・苦味派・ミルク甘め派のどれなのかを当て、合いそうなカフェのスタイルも選ぶあそびです。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="コーヒーの好み当てゲーム">
+<meta property="og:description" content="好きなおやつや飲みもの、コーヒーの飲み方に答えると、酸味派・バランス派・苦味派・ミルク甘め派のどれなのかを当て、合いそうなカフェのスタイルも選ぶあそびです。">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:,">
+<script id="config">
+/* ════════════════════════════════════════════════════════════════════
+   설정 — 광고·제휴·카페 예시를 바꿀 때 이 부분만 고치면 됩니다.
+   광고·제휴 칸을 비워 두면 회색 점선 자리만 보이고, 외부로 나가는 요청은 없습니다.
+   광고 자리는 결과 화면에만 둡니다(맨 위·맨 아래). 시작 화면과 질문 화면에는 광고가 없습니다(08번 방 2026-12-31 19:40 기준).
+   ════════════════════════════════════════════════════════════════════ */
+var ADSENSE_CLIENT_ID   = '';      // 예: 'ca-pub-0000000000000000' (AdSense 승인 + ads.txt 배치 후)
+var ADSENSE_SLOT_TOP    = '';      // 결과 화면 맨 위 배너의 광고 단위 ID
+var ADSENSE_SLOT_BOTTOM = '';      // 결과 화면 맨 아래 배너의 광고 단위 ID
+var AFFILIATE_ENABLED   = false;   // true 로 바꾸고 아래 주소를 넣으면 결과 화면의 추천 버튼이 켜짐
+var AFFILIATE_LINKS     = { ja: {}, ko: {} };   // { 타입 key: 'https://…' } — key 는 AC / NU / DK / SW
+
+/* 카페 스타일 옆에 보여 주는 "예시 브랜드" — 이름만 글자로 적는다(로고·색·서체는 쓰지 않음). 제휴가 아니다.
+   false 로 바꾸면 브랜드 이름 없이 스타일만 나온다. 이름을 고치거나 지워도 된다. key 는 TG / LN / FD / SP.
+   어느 브랜드를 어느 스타일의 예로 둘지는 이 파일을 만든 Claude 의 분류이고, 각 브랜드가 그렇게 밝힌 것이 아니다.
+   분류할 때 참고한 자료(2026-12-31 웹 검색으로 확인):
+   · 메가MGC커피·컴포즈커피 — 오픈서베이 「카페 트렌드 리포트 2026」이 가격대가 같은 브랜드군으로 묶어 다룸 → 테이크아웃의 예로 둠
+   · 투썸플레이스 — 회사가 스스로 디저트 카페로 소개(뉴시스 2025-12, 세계일보 2025-09 보도자료 기사) → 디저트 카페의 예
+   · 폴 바셋 — 스페셜티 커피 브랜드로 소개됨(월간 디자인 기사) / 블루보틀 — 스페셜티 커피 전문점으로 소개됨(국내 소개 기사)
+   · スターバックス・タリーズ = セルフ式、コメダ珈琲店・星乃珈琲店 = フルサービス式 — 東洋経済オンライン(2025-02 時点の店舗数記事)、ITmedia ビジネス
+   · セブンカフェ = セブン‐イレブンのコンビニコーヒー
+   스타벅스·スターバックス·タリーズ 를 '머무는 카페'의 예로, ブルーボトルコーヒー 를 スペシャルティ 의 예로 둔 것은 일반 인식에 따른 분류다. */
+var CAFE_EXAMPLES_ENABLED = true;
+var CAFE_EXAMPLES = {
+  ko: { TG: ['메가MGC커피', '컴포즈커피'], LN: ['스타벅스'], FD: ['투썸플레이스'], SP: ['블루보틀', '폴 바셋'] },
+  ja: { TG: ['セブンカフェ'], LN: ['スターバックス', 'タリーズコーヒー'], FD: ['コメダ珈琲店', '星乃珈琲店'], SP: ['ブルーボトルコーヒー'] }
+};
+
+// 비어 있는 광고·제휴 자리(점선 상자)는 파일을 직접 열었을 때(file://)만 보인다. 배포된 주소에서는 숨기고, 주소 뒤에 ?slots=1 을 붙이면 검수용으로 보인다.
+var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&|$)/.test(location.search);
+</script>
+<!--
+  コーヒーの好み当てゲーム / 커피 취향 맞히기 — Claude v1 (08번 방 6탄, A안: 통합 1게임)
+  · 단일 파일. 외부 라이브러리·웹폰트·서버 전송·저장 없음.
+    밖으로 나가는 주소는 X 공유 링크(사용자가 눌렀을 때)와, 위 설정을 채웠을 때의 AdSense·제휴 링크뿐.
+  · 앞부분(7~12문항)은 커피 취향을 "맞히고", 뒷부분(4문항)은 카페 스타일을 고른다. 브랜드는 맞히는 대상이 아니라 스타일의 예시.
+  · 카페인·수면·건강·임신·체중에 관한 문항은 없음. 디카페인은 타입으로 두지 않음.
+  · 게임 이름의 상표 조회는 아직 하지 않음.
+  · 문항과 우도표는 실데이터로 학습하기 전의 "초기 가정치".
+-->
+<style>
+/* 변수 이름은 시리즈 공용 틀(lav) 그대로 두고, 값만 6탄의 캐러멜 톤으로 바꿨다. 배치: 한 줄 세로 흐름, 최대 430px. */
+:root{
+  --bg:#FFF8F3; --ink:#2B2230; --surface:#FFFFFF;
+  --lav:#DDA15E; --lav-press:#CF8F49; --lav-deep:#8A5522; --lav-soft:#F7E9D7;
+  --muted:#6B6170; --line:rgba(43,34,48,.14); --line-strong:rgba(43,34,48,.26); --track:rgba(43,34,48,.08);
+  --ad:#A9A1AD;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
+    --lav-deep:#EBC59A; --lav-soft:#3A2C1F;
+    --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --track:rgba(246,238,245,.11);
+    --ad:#766C7C;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
+  --lav-deep:#EBC59A; --lav-soft:#3A2C1F;
+  --muted:#B5AABB; --line:rgba(246,238,245,.16); --line-strong:rgba(246,238,245,.30); --track:rgba(246,238,245,.11);
+  --ad:#766C7C;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html[lang="ja"]{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
+html[lang="ko"]{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html[lang="ja"] body{line-break:strict;overflow-wrap:anywhere}
+html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
+/* 일본어 큰 글자는 문절(<wbr>) 단위로만 줄바꿈 — 낱말 한가운데서 끊기지 않게 */
+html[lang="ja"] .phr{word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+
+.app{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+main{flex:1}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin-bottom:18px}
+.brand{font-size:13px;font-weight:700;color:var(--lav-deep);margin:0}
+.brand.off{visibility:hidden}
+.lang{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:var(--track)}
+.lang button{min-height:40px;padding:0 14px;white-space:nowrap;border:0;border-radius:999px;background:transparent;font-size:13px;font-weight:600;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:10px 16px;border-radius:16px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none}
+.btn:active{background:var(--lav-soft);border-color:var(--lav)}
+.btn[aria-pressed="true"]{background:var(--lav-soft);border-color:var(--lav-deep);border-width:2px}
+.btn-primary{background:var(--lav);border-color:var(--lav);color:#2B2230;font-size:17px}
+.btn-primary:active{background:var(--lav-press);border-color:var(--lav-press)}
+.btn-primary:disabled{opacity:.45;cursor:default}
+.btn-x{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn-x:active{background:var(--ink);border-color:var(--ink);opacity:.85}
+.link{display:block;min-height:44px;margin:10px auto 0;padding:8px 14px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.link:disabled{visibility:hidden}
+
+.band{display:block;width:100%;height:auto;overflow:visible}
+
+/* 시작 화면 */
+h1{font-size:28px;font-weight:800;line-height:1.3;letter-spacing:-.01em;margin:6px 0 14px}
+h1 .beta{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;white-space:nowrap}
+.lead{margin:0 0 26px}
+.trio{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:14px}
+.trio li{display:grid;grid-template-columns:7.6em 1fr;align-items:center;gap:14px;font-size:15px;font-weight:700}
+.pick{margin:0 0 26px}
+.pick p{font-size:14px;font-weight:700;margin:0 0 10px}
+.pick .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+.note + .note{margin-top:6px}
+.note-strong{color:var(--ink);font-weight:600}
+
+/* 문항 화면 */
+.progress{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.progress b{font-size:17px;font-weight:800;color:var(--ink)}
+.pbar{height:4px;border-radius:2px;background:var(--track);margin:8px 0 18px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:2px;background:var(--lav);transition:width .3s ease}
+.gauge{margin:0 0 24px}
+.gauge-cap{font-size:12px;color:var(--muted);margin:0 0 2px}
+.gauge-row{height:10px;border-radius:5px;background:var(--track);margin-top:7px;overflow:hidden}
+.gauge-row i{display:block;height:100%;border-radius:5px;background:var(--lav);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.gauge-cols{display:flex;align-items:flex-end;gap:6px;height:56px;margin-top:8px;padding:0 2px;border-bottom:2px solid var(--track)}
+.gauge-cols i{flex:1;display:block;min-height:3px;border-radius:5px 5px 0 0;background:var(--lav);transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.q{font-size:22px;font-weight:700;line-height:1.5;margin:0 0 8px;text-wrap:pretty}
+.hint{font-size:13px;color:var(--muted);margin:0 0 18px;min-height:1.6em}
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border-radius:16px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;line-height:1.35;text-align:left}
+.choice .mark{flex:none;width:28px;font-size:19px;font-weight:800;line-height:1;text-align:center;color:var(--lav-deep)}
+.choice-unk{background:transparent;border-style:dashed}
+.choice-unk .mark{color:var(--muted)}
+.choice:active,.choice.picked{border-color:var(--lav);border-style:solid;background:var(--lav-soft)}
+.choice:disabled{cursor:default}
+.suspense{font-size:22px;font-weight:700;line-height:1.5;margin:28px 0}
+
+/* 결과 화면 */
+.badge{display:inline-block;font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:999px;padding:5px 12px;margin:0 0 22px}
+.res-label{color:var(--muted);margin:0}
+.res-name{font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;white-space:nowrap}
+.res-band{margin:0 0 22px}
+.res-line{font-size:17px;font-weight:600;margin:0 0 16px;text-wrap:pretty}
+.fits{font-size:13px;color:var(--muted);margin:0 0 8px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.chips li{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--lav-soft)}
+.runner{font-size:13px;color:var(--muted);margin:14px 0 0}
+.reveal .res-name{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.reveal .res-band{animation:draw .7s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes draw{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+
+.sec{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
+.sec h2{font-size:16px;font-weight:800;margin:0 0 4px}
+.sec .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+.sec p{margin:0}
+.bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.bars li{display:grid;grid-template-columns:7.6em 1fr;align-items:center;gap:14px;font-size:15px;font-weight:700}
+.bars.dense{gap:8px}
+.bars.dense li{font-size:14px;font-weight:600}
+.bars li.top-row{font-weight:800}
+.bar{height:16px;border-radius:8px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;min-width:10px;border-radius:8px;border:1.5px solid;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+.chart{display:block;width:100%;height:auto;margin-top:12px;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart .r1{stroke-dasharray:7 6}
+.chart .r2{stroke-dasharray:.1 6.5}
+.chart text{fill:var(--ink)}
+.chart .lbl,.chart .mk-t{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.chart .lbl{font-size:12px;font-weight:700}
+.chart .ax{font-size:11px;fill:var(--muted)}
+.chart .mk{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
+.chart .mk-t{font-size:11px;font-weight:700}
+
+.fb .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fb .btn{min-height:52px;font-size:14px;padding:8px 6px}
+.fb-msg{margin-top:12px!important;font-size:14px;font-weight:600}
+
+/* 제휴 추천 자리: 링크를 넣기 전에도 PR 표기와 자리가 보임 */
+.aff .pr{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line-strong);border-radius:4px;padding:2px 6px;margin:0 0 10px}
+.aff-empty{border:2px dashed var(--ad);border-radius:12px;padding:16px 12px;font-size:13px;color:var(--muted);text-align:center}
+
+.share{display:grid;gap:10px;margin-top:14px}
+.share .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.retry{margin-top:28px}
+
+/* 광고 자리(결과 화면에만): 회색 점선, 위아래 버튼과 28px 띄움. 설정을 채우기 전에는 비어 있음 */
+.ad{margin:28px 0 0;min-height:100px;border:2px dashed var(--ad);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px;font-size:12px;color:var(--muted);text-align:center}
+.ad.live{border:0;padding:0;display:block;min-height:0}
+.ad.off{display:none}
+/* 결과 화면 맨 위 광고: 언어 버튼과 28px, 결과 머리말과 28px */
+#ad-top{margin:10px 0 28px}
+
+details.review{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+details.review summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+details.review summary::-webkit-details-marker{display:none}
+details.review summary::after{content:"+";font-size:20px;font-weight:500;color:var(--muted)}
+details.review[open] summary::after{content:"−"}
+details.review ol{margin:4px 0 0;padding:0 0 0 1.6em;font-size:14px}
+details.review li{margin-bottom:10px}
+details.review li span{display:block;font-size:13px;color:var(--muted)}
+
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot p{margin:0 0 4px}
+
+.modal{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(23,19,26,.74)}
+.sheet{width:100%;max-width:430px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:16px;border-radius:24px;background:var(--bg)}
+.sheet img{display:block;max-width:100%;max-height:54vh;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
+.sheet .hint{margin:0;min-height:0;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* 6탄: 앞부분/뒷부분 표시와 카페 스타일 */
+.phase{display:inline-block;font-size:12px;font-weight:700;color:var(--lav-deep);background:var(--lav-soft);border-radius:999px;padding:4px 11px;margin:0 0 10px}
+.sec .cafe-name{font-size:22px;font-weight:800;line-height:1.35;margin:12px 0 4px}
+.sec .cafe-line{font-size:15px;margin:0 0 14px}
+.sec .cafe-alt{font-size:14px;margin:18px 0 10px}
+.sec .cafe-none{font-size:14px;color:var(--muted);margin-top:10px}
+.sec .cafe-note{font-size:12px;color:var(--muted);margin-top:12px}
+.cafe .chips li{background:var(--surface);border:1px solid var(--line-strong)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <p class="brand" id="brand"></p>
+    <div class="lang" role="group" aria-label="言語 / 언어">
+      <button type="button" data-act="lang" data-lang="ja" aria-pressed="true" lang="ja">日本語</button>
+      <button type="button" data-act="lang" data-lang="ko" aria-pressed="false" lang="ko">한국어</button>
+    </div>
+  </header>
+  <main>
+    <section id="s-start"></section>
+    <section id="s-quiz" hidden></section>
+    <!-- 광고는 결과 화면에만: ① 맨 위 ② 맨 아래. 시작·질문 화면에는 두지 않는다 -->
+    <div class="ad" id="ad-top" hidden></div>
+    <section id="s-result" hidden></section>
+    <div class="ad" id="ad-result" hidden></div>
+    <noscript><p>このゲームは JavaScript を有効にするとあそべます。 / 자바스크립트를 켜야 플레이할 수 있어요.</p></noscript>
+  </main>
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script id="engine">
+/* ─────────────────────────────────────────────────────────────────────────
+   판정 엔진 (DOM 없음 · Node 에서도 그대로 실행 가능 · 1~5탄과 같은 엔진)
+
+   · 후보(타입 또는 사이즈 칸)마다 사전확률을 두고, 문항마다 "그 후보인 사람이 '그렇다'고 답할 확률"
+     P(yes|type) 표로 갱신한다.   그렇다 → log p   /   아니다 → log(1 − p)   /   모르겠다 → 변화 없음
+   · 겹치는 지표 묶음(grp): 같은 묶음의 '그렇다'는 나온 차례대로 1.00 → 0.90 → 0.85 → 0.80(이후 0.80)을 곱한다.
+     묶음에 cap 이 있으면, 그 묶음의 '그렇다'로 target 타입이 다른 타입보다 앞서는 로그우도 차이를 cap 까지만 인정한다.
+     묶음에 sym 이 켜져 있으면 '아니다'에도 같은 감쇠·상한을 건다(문항이 많은 묶음의 타입만 손해 보지 않게).
+     2탄은 08번 방 합의대로 '그렇다'에만 건다.
+   · 다음 문항은 남은 문항 가운데 "기대 정보이득"이 가장 큰 것(지금 추정 부근에서 답이 가장 잘 갈리는 것).
+     처음 두 문항만 상위 넷 가운데서 무작위로 고른다.
+   · minQ 문항 전에는 끝나지 않고, 그 뒤로는 1위 확률이 stopTop 을 넘거나 더 좁혀 줄 문항이 없으면 일찍 단정한다.
+
+   ※ 모든 p 값은 "초기 가정치"다. 실제 응답 자료로 학습한 값이 아니므로 확률은 화면에 숫자로 보이지 않는다.
+   ───────────────────────────────────────────────────────────────────────── */
+var HG = (function () {
+  'use strict';
+  var DECAY = [1.00, 0.90, 0.85, 0.80];
+  var CLOSE_GAP = 0.12;   // 1·2위 차이가 이보다 작으면 "끝까지 고민한 후보"를 함께 보여 줌
+  var MIN_INFORMED = 3;   // '그렇다/아니다'가 이보다 적으면 찍지 않음
+
+  // model: { types:[…], prior:[…], questions:[{ p:[…], grp }], groups:{ name:{ target, cap } } }
+  // answers: [{ q: 문항 인덱스, a: 'y' | 'n' | 'u' }] — 반드시 "답한 순서대로"
+  function logScores(model, answers) {
+    var n = model.prior.length, L = model.prior.map(Math.log), G = {}, names = [];
+    var i, t, q, a, g, d, def;
+    for (i = 0; i < answers.length; i++) {
+      q = model.questions[answers[i].q]; a = answers[i].a;
+      if (a !== 'y' && a !== 'n') continue;
+      def = q.grp && model.groups && model.groups[q.grp];
+      if (q.grp && (a === 'y' || (def && def.sym))) {
+        g = G[q.grp];
+        if (!g) { g = G[q.grp] = { k: 0, v: new Array(n).fill(0), kn: 0, w: new Array(n).fill(0) }; names.push(q.grp); }
+        if (a === 'y') {
+          d = DECAY[Math.min(g.k, DECAY.length - 1)]; g.k++;
+          for (t = 0; t < n; t++) g.v[t] += d * Math.log(q.p[t]);
+        } else {   // sym 묶음: '아니다'도 같은 방식으로 감쇠
+          d = DECAY[Math.min(g.kn, DECAY.length - 1)]; g.kn++;
+          for (t = 0; t < n; t++) g.w[t] += d * Math.log(1 - q.p[t]);
+        }
+      } else {
+        for (t = 0; t < n; t++) L[t] += Math.log(a === 'y' ? q.p[t] : 1 - q.p[t]);
+      }
+    }
+    for (i = 0; i < names.length; i++) {
+      g = G[names[i]]; def = model.groups && model.groups[names[i]];
+      if (def && def.cap != null) {
+        for (t = 0; t < n; t++) if (t !== def.target) {
+          g.v[t] = Math.max(g.v[t], g.v[def.target] - def.cap);   // '그렇다'로 target 이 앞서는 폭
+          g.w[t] = Math.min(g.w[t], g.w[def.target] + def.cap);   // '아니다'로 target 이 뒤처지는 폭(sym 묶음만 값이 있음)
+        }
+      }
+      for (t = 0; t < n; t++) L[t] += g.v[t] + g.w[t];
+    }
+    return L;
+  }
+  function softmax(L) {
+    var m = Math.max.apply(null, L), s = 0, e = L.map(function (v) { var x = Math.exp(v - m); s += x; return x; });
+    return e.map(function (v) { return v / s; });
+  }
+  function posterior(model, answers) { return softmax(logScores(model, answers)); }
+  function entropy(p) { var h = 0, i; for (i = 0; i < p.length; i++) if (p[i] > 0) h -= p[i] * Math.log(p[i]) / Math.LN2; return h; }
+
+  // 남은 문항을 기대 정보이득(bit) 큰 순서로
+  function rankQuestions(model, answers) {
+    var post = posterior(model, answers), h0 = entropy(post), asked = {}, out = [], i, t, py, hy, hn;
+    for (i = 0; i < answers.length; i++) asked[answers[i].q] = 1;
+    for (i = 0; i < model.questions.length; i++) {
+      if (asked[i] || model.questions[i].off) continue;
+      py = 0; for (t = 0; t < post.length; t++) py += post[t] * model.questions[i].p[t];
+      hy = entropy(posterior(model, answers.concat([{ q: i, a: 'y' }])));
+      hn = entropy(posterior(model, answers.concat([{ q: i, a: 'n' }])));
+      out.push({ q: i, gain: h0 - py * hy - (1 - py) * hn });
+    }
+    out.sort(function (a, b) { return b.gain - a.gain || a.q - b.q; });
+    return out;
+  }
+  function pick(model, answers, rnd) {
+    var r = rankQuestions(model, answers);
+    if (!r.length) return -1;
+    if (answers.length < 2) return r[Math.floor((rnd || Math.random)() * Math.min(4, r.length))].q;
+    return r[0].q;
+  }
+  // rule: { minQ, maxQ, stopTop, minGain }
+  function shouldStop(model, answers, rule) {
+    var n = answers.length, p, r;
+    if (n >= rule.maxQ) return true;
+    r = rankQuestions(model, answers);
+    if (!r.length) return true;
+    if (n < rule.minQ) return false;
+    p = posterior(model, answers);
+    if (Math.max.apply(null, p) >= rule.stopTop) return true;
+    return r[0].gain < (rule.minGain || 0.01);
+  }
+  function trajectory(model, answers) {
+    var out = [model.prior.slice()], i;
+    for (i = 1; i <= answers.length; i++) out.push(posterior(model, answers.slice(0, i)));
+    return out;
+  }
+  function verdict(model, answers) {
+    var traj = trajectory(model, answers), probs = traj[traj.length - 1];
+    var rank = probs.map(function (_, i) { return i; }).sort(function (a, b) { return probs[b] - probs[a] || a - b; });
+    var top = rank[0], second = rank[1], informed = 0, i, gain, decisive = null, best = 1e-9;
+    for (i = 0; i < answers.length; i++) if (answers[i].a !== 'u') informed++;
+    var undecided = informed < MIN_INFORMED || probs[top] - probs[second] < 1e-9;
+    if (!undecided) {
+      for (i = 0; i < answers.length; i++) {
+        if (answers[i].a === 'u') continue;
+        gain = traj[i + 1][top] - traj[i][top];     // 1위 후보를 가장 많이 끌어올린 답 = 결정타
+        if (gain > best) { best = gain; decisive = { step: i, q: answers[i].q, a: answers[i].a }; }
+      }
+    }
+    return { probs: probs, rank: rank, top: top, second: second, undecided: undecided,
+      close: !undecided && probs[top] - probs[second] < CLOSE_GAP, decisive: decisive, trajectory: traj };
+  }
+  return { DECAY: DECAY, logScores: logScores, posterior: posterior, entropy: entropy, rankQuestions: rankQuestions,
+    pick: pick, shouldStop: shouldStop, trajectory: trajectory, verdict: verdict };
+})();
+</script>
+
+<script id="game">
+/* 6탄 コーヒーの好み当てゲーム / 커피 취향 맞히기 v1 — 문항 풀 45개(커피 취향 35 + 카페 스타일 10)
+   한 판 = 앞부분(커피 취향을 맞히기, 7~12문항) + 뒷부분(카페 스타일 고르기, 4문항) = 11~16문항.
+
+   ■ 앞부분: 커피 취향 4타입   AC 산미 / NU 고소·밸런스 / DK 다크·쌉쌀 / SW 달달·라떼
+     t = P(그렇다 | AC, NU, DK, SW) — 전부 초기 가정치.
+     · 묶음(g): 같은 타입을 가리키는 문항끼리 (묶음마다 상한 2.4, '아니다'에도 같은 감쇠·상한)
+       lt 는 "진한 것보다 맑고 가벼운 쪽"을 묻는 두 문항(차·국물 / 커피)만의 묶음이다. 같은 말을 두 번 묻는 셈이라 따로 묶었다.
+     · 첫 4문항(warmQ)은 과일·차·빵·초콜릿 같은 일상 취향 문항에서만, 정보이득 상위 5개(warmTop) 가운데 무작위로 고른다
+       (판마다 질문이 달라지게). 커피를 직접 묻는 문항(d: 1)은 그 뒤에 나온다.
+       직접 묻는 문항이 정보이득이 커서 그것만 나오면 "맞히기"가 아니라 자기 신고가 되기 때문이다(순서만 바꾸는 것이고 계산은 같다).
+     · 디카페인은 타입으로 두지 않았다(맛의 축이 아니고, 건강·임신 상태를 짐작하게 한다 — 08번 방 제외 원칙).
+       카페인·수면·건강·체중을 묻는 문항도 없다. 술에 관한 문항도 없다.
+     · 사전확률(가정치). 아래 두 자료에서 "고소·밸런스가 가장 많고 산미가 가장 적다"는 순서만 빌리고, 균등 쪽으로 눌러 둔 값이다.
+       달달·라떼(SW) 칸은 두 자료 어디에도 없어서, SW 의 몫과 DK·SW 의 순서, 한·일의 차이는 근거 없는 가정이다.
+         한국 [0.14, 0.40, 0.25, 0.21] — 브라운백(커피 구독 서비스)의 2023년 자체 데이터 분석 발표: 고소한 맛을 가장 좋아하는 사람이 절반 이상,
+                 그다음이 쌉쌀한 맛·단맛(수치 비공개), 신맛은 10% 미만. 응답자 수·방법은 공개되지 않았고 전체 인구 값이 아니다.
+                 여기서 '단맛'은 원두의 향미를 가리키는 말이라 이 게임의 '달달 라떼'와 같은 칸이 아니다. (52.1%라는 수치는 2차 인용으로만 확인)
+         일본 [0.15, 0.38, 0.30, 0.17] — BRITA Japan(정수기 회사)의 2018년 7월 인터넷 조사(25~59세 400명):
+                 酸味・苦味のバランスがとれたコーヒー 53.4%(최다), 酸味が強いコーヒー 11.5%(최소). 쓴맛 쪽 수치는 보도자료 본문에 없다.
+     · 타입별 원두·로스팅 예시는 원두 고르는 법을 다룬 일반 기사(GQ Korea 2024-12 등)의 통설을 따랐다.
+
+   ■ 뒷부분: 카페 스타일 4가지   TG 테이크아웃 / LN 머무는 카페 / FD 디저트 카페(일본어판은 喫茶店 = 풀서비스) / SP 스페셜티
+     c = P(그렇다 | TG, LN, FD, SP) — 전부 초기 가정치. 사전확률은 4등분.
+     FD 의 뜻이 언어(=나라)마다 달라서, 그 차이가 드러나는 문항은 c 를 { ja: […], ko: […] } 로 따로 둔다.
+     "맞히기"가 아니라 답 4개로 고르는 것이다. 브랜드 이름은 맨 위 CAFE_EXAMPLES 의 예시만 쓴다. */
+var Q = [
+  /* ── 커피 취향 · 일상 취향 문항(커피 이야기가 아닌 것). 첫 4문항은 여기서만 고른다 ── */
+  { t: [0.85, 0.40, 0.35, 0.40], g: 'ac', ja: ['果物は、甘いだけのものより、甘ずっぱいほうが好き', ''], ko: ['과일은 달기만 한 것보다 새콤달콤한 쪽이 좋다', ''] },
+  { t: [0.78, 0.40, 0.30, 0.50], g: 'ac', ja: ['カフェでは、レモンやグレープフルーツ入りの飲みものをよく選ぶ', ''], ko: ['카페에서 레몬이나 자몽이 들어간 음료를 자주 고른다', ''] },
+  { t: [0.70, 0.25, 0.72, 0.30],          ja: ['食べものは、やさしい味より、個性のはっきりした味が好き', ''], ko: ['음식은 부드럽고 무난한 맛보다 개성이 강한 맛을 좋아한다', ''] },
+  { t: [0.72, 0.50, 0.15, 0.50], g: 'lt', ja: ['お茶やスープは、濃いものより、あっさりうすめのほうが好き', ''], ko: ['차나 국물은 진한 것보다 맑고 연한 쪽이 좋다', ''] },
+  { t: [0.72, 0.45, 0.45, 0.22],          ja: ['紅茶やハーブティーを、砂糖なしでよく飲む', ''], ko: ['홍차나 허브차를 설탕 없이 즐겨 마신다', ''] },
+
+  { t: [0.40, 0.82, 0.45, 0.45], g: 'nu', ja: ['アーモンドやくるみなどのナッツをよく食べる', ''], ko: ['아몬드나 호두 같은 견과류를 즐겨 먹는다', ''] },
+  { t: [0.50, 0.85, 0.50, 0.50], g: 'nu', ja: ['麦茶やほうじ茶のような、香ばしいお茶が好き', ''], ko: ['보리차나 옥수수차처럼 구수한 차를 좋아한다', ''] },
+  { t: [0.30, 0.80, 0.45, 0.50], g: 'nu', ja: ['きなこや黒ごまなど、香ばしい味のおやつが好き', ''], ko: ['누룽지나 미숫가루 같은 구수한 맛을 좋아한다', ''] },
+  { t: [0.45, 0.78, 0.45, 0.20],          ja: ['パンは、甘い菓子パンより、食パンや雑穀パンなど素朴なものを選ぶ', ''], ko: ['빵은 달콤한 것보다 담백한 식빵이나 곡물빵을 고른다', ''] },
+  { t: [0.25, 0.72, 0.60, 0.45],          ja: ['カフェでは、新作より、いつもの一杯を頼む', ''], ko: ['카페에서는 새 메뉴보다 늘 마시던 것을 시킨다', ''] },
+
+  { t: [0.50, 0.40, 0.88, 0.10], g: 'dk', ja: ['チョコレートは、甘いミルクより、ほろ苦いビターを選ぶ', ''], ko: ['초콜릿은 달콤한 밀크보다 쌉쌀한 다크를 고른다', ''] },
+  { t: [0.30, 0.45, 0.85, 0.35], g: 'dk', ja: ['焼きいもの皮や炭火焼きのような、こげた香ばしさが好き', ''], ko: ['군고구마 껍질이나 숯불구이 같은 불 향을 좋아한다', ''] },
+  { t: [0.35, 0.45, 0.80, 0.40], g: 'dk', ja: ['トーストは、軽く焼くより、こんがり濃いめに焼くほうが好き', ''], ko: ['토스트는 살짝 구운 것보다 바싹 구운 쪽이 좋다', ''] },
+  { t: [0.28, 0.40, 0.78, 0.20], g: 'dk', ja: ['緑茶や抹茶は、濃くて渋いほうが好き', ''], ko: ['녹차나 말차는 진하고 쌉싸름한 쪽이 좋다', ''] },
+
+  { t: [0.25, 0.25, 0.12, 0.80], g: 'sw', ja: ['飲みものにホイップクリームをのせられるなら、のせる', ''], ko: ['음료에 휘핑크림을 올릴 수 있으면 올린다', ''] },
+  { t: [0.30, 0.25, 0.12, 0.82], g: 'sw', ja: ['ミルクティーやココアを、コーヒーと同じくらいよく飲む', ''], ko: ['밀크티나 초코 음료를 커피만큼 자주 마신다', ''] },
+  { t: [0.35, 0.45, 0.25, 0.82], g: 'sw', ja: ['アイスは、バニラやキャラメルのような、まろやかで甘い味を選ぶ', ''], ko: ['아이스크림은 바닐라나 캐러멜처럼 부드럽고 달콤한 맛을 고른다', ''] },
+  { t: [0.50, 0.28, 0.20, 0.80],          ja: ['カフェに季節限定のドリンクが出ると、飲んでみたくなる', ''], ko: ['카페에 시즌 한정 음료가 나오면 마셔 보고 싶다', ''] },
+  { t: [0.60, 0.65, 0.72, 0.25],          ja: ['食事のあとは、甘いものより、すっきりした飲みものがほしい', ''], ko: ['식사 뒤에는 단것보다 깔끔한 음료로 입가심하고 싶다', ''] },
+
+  /* ── 커피 취향 · 커피를 직접 묻는 문항(d: 1). 다섯째 문항부터 나온다 ── */
+  { d: 1, t: [0.92, 0.30, 0.20, 0.25], g: 'ac', ja: ['コーヒーから果物や花のような香りがすると、うれしくなる', ''], ko: ['커피에서 과일이나 꽃 같은 향이 나면 반갑다', ''] },
+  { d: 1, t: [0.88, 0.25, 0.20, 0.20], g: 'ac', ja: ['コーヒーの、きゅっとした酸っぱさも、おいしいと思う', ''], ko: ['커피에서 나는 새콤한 맛도 좋아하는 편이다', ''] },
+  { d: 1, t: [0.82, 0.40, 0.12, 0.35], g: 'lt', ja: ['コーヒーは、濃いものより、お茶のようにすっきり軽いほうが好き', ''], ko: ['커피는 진한 것보다 차처럼 맑고 가벼운 쪽이 좋다', ''] },
+  { d: 1, t: [0.80, 0.42, 0.55, 0.12],          ja: ['コーヒー豆の袋に書かれた産地や香りの説明を、つい読んでしまう', ''], ko: ['원두 봉투에 적힌 산지나 향 설명을 읽어 보는 편이다', ''] },
+
+  { d: 1, t: [0.15, 0.88, 0.45, 0.50], g: 'nu', ja: ['コーヒーは、くせのない飲みやすいものがいちばんだと思う', ''], ko: ['커피는 튀는 맛 없이 무난한 것이 제일이라고 생각한다', ''] },
+  { d: 1, t: [0.08, 0.55, 0.50, 0.35],          ja: ['カフェで「酸味の少ないほうで」と頼んだことがある', ''], ko: ["카페에서 '산미 없는 걸로요'라고 말해 본 적이 있다", ''] },
+  { d: 1, t: [0.62, 0.80, 0.72, 0.12],          ja: ['ふだん飲むコーヒーは、甘くないブラックが多い', ''], ko: ['평소에 마시는 커피는 달지 않은 아메리카노가 대부분이다', ''] },
+  { d: 1, t: [0.25, 0.78, 0.30, 0.60], g: 'nu', ja: ['コーヒーは、味にこだわるより、気軽にごくごく飲めることが大事', ''], ko: ['커피는 맛을 따지기보다 편하게 마실 수 있는 것이 중요하다', ''] },
+
+  { d: 1, t: [0.10, 0.50, 0.92, 0.15], g: 'dk', ja: ['コーヒーは、苦みがあってこそコーヒーらしいと感じる', ''], ko: ['커피는 쓴맛이 있어야 커피답다고 느낀다', ''] },
+  { d: 1, t: [0.35, 0.35, 0.85, 0.20], g: 'dk', ja: ['エスプレッソをそのまま飲んだり、ショットを追加したりすることがある', ''], ko: ['에스프레소를 그대로 마시거나 샷을 추가할 때가 있다', ''] },
+  { d: 1, t: [0.15, 0.45, 0.88, 0.30], g: 'dk', ja: ['うすいコーヒーを飲むと、「水っぽい」と感じる', ''], ko: ["연한 커피를 마시면 '물 탄 것 같다'고 느낀다", ''] },
+  { d: 1, t: [0.30, 0.45, 0.80, 0.15], g: 'dk', ja: ['甘いお菓子を食べるときは、コーヒーはうんと濃いほうがいい', ''], ko: ['달콤한 디저트를 먹을 때는 커피가 아주 진한 쪽이 좋다', ''] },
+
+  { d: 1, t: [0.25, 0.30, 0.12, 0.92], g: 'sw', ja: ['カフェでは、ブラックより、ラテや甘いコーヒーを頼むことが多い', ''], ko: ['카페에서는 아메리카노보다 라떼나 달콤한 커피를 더 자주 시킨다', ''] },
+  { d: 1, t: [0.12, 0.18, 0.08, 0.88], g: 'sw', ja: ['コーヒーは、ミルクや砂糖なしでは飲みきれない', ''], ko: ['커피는 우유나 시럽 없이는 끝까지 마시기 어렵다', ''] },
+  { d: 1, t: [0.12, 0.40, 0.25, 0.85], g: 'sw', ja: ['甘いカフェオレや、甘めの缶コーヒーの味が好き', ''], ko: ['믹스커피나 달달한 캔커피의 맛을 좋아한다', ''] },
+  { d: 1, t: [0.15, 0.30, 0.12, 0.85], g: 'sw', ja: ['コーヒーは、「甘いごほうび」のつもりで飲むことが多い', ''], ko: ["커피를 마실 때 '달콤한 기분 전환'을 기대한다", ''] },
+
+  /* ── 카페 스타일 (뒷부분 4문항은 여기서만 고른다) ── */
+  { c: [0.92, 0.25, 0.10, 0.30], ja: ['コーヒーは、店内で飲むより、持ち帰ることのほうが多い', ''], ko: ['커피는 매장에서 마시기보다 테이크아웃할 때가 더 많다', ''] },
+  { c: [0.10, 0.88, 0.60, 0.40], ja: ['カフェに行くと、1時間以上いることが多い', ''], ko: ['카페에 가면 한 시간 넘게 머무는 편이다', ''] },
+  { c: [0.10, 0.88, 0.22, 0.40], ja: ['カフェで、パソコンを開いたり本を読んだりすることが多い', ''], ko: ['카페에서 노트북을 펴거나 책을 읽을 때가 많다', ''] },
+  { c: [0.10, 0.35, 0.92, 0.30], ja: ['コーヒーと一緒に、ケーキやトーストなどもよく頼む', ''], ko: ['커피를 주문할 때 케이크나 빵도 자주 함께 시킨다', ''] },
+  { c: { ja: [0.08, 0.15, 0.35, 0.90], ko: [0.08, 0.15, 0.15, 0.90] }, ja: ['豆を選べる店や、ハンドドリップの店に、わざわざ行ったことがある', ''], ko: ['원두를 고를 수 있거나 핸드드립이 있는 카페를 일부러 찾아간 적이 있다', ''] },
+  { c: { ja: [0.88, 0.55, 0.12, 0.20], ko: [0.88, 0.50, 0.40, 0.20] }, ja: ['アプリやセルフレジで、さっと買えるのが楽だ', ''], ko: ['앱이나 키오스크로 주문해서 금방 받아 가는 것이 편하다', ''] },
+  { c: { ja: [0.08, 0.12, 0.22, 0.85], ko: [0.08, 0.12, 0.10, 0.85] }, ja: ['お店の人に、豆や淹れ方について聞いたことがある', ''], ko: ['바리스타에게 원두나 내리는 방법을 물어본 적이 있다', ''] },
+  { c: [0.92, 0.30, 0.15, 0.15], ja: ['コーヒーは、通りがかりに、早く気軽に買いたい', ''], ko: ['커피는 지나가는 길에 빠르고 가볍게 사고 싶다', ''] },
+  { c: { ja: [0.10, 0.30, 0.90, 0.30], ko: [0.10, 0.35, 0.55, 0.35] }, ja: ['席で注文できて、運んでもらえる店のほうが落ち着く', ''], ko: ['자리에서 주문하고 가져다주는 카페가 더 편하다', ''] },
+  { c: { ja: [0.08, 0.30, 0.60, 0.08], ko: [0.08, 0.30, 0.90, 0.08] }, ja: ['カフェを選ぶとき、コーヒーよりスイーツのメニューを先に見る', ''], ko: ['카페를 고를 때 커피보다 디저트 메뉴를 먼저 본다', ''] }
+];
+var EVEN4 = [0.5, 0.5, 0.5, 0.5];   // 그 모델과 상관없는 문항: 어느 후보에도 같은 값이라 확률이 움직이지 않고, off 라서 뽑히지도 않는다
+var GAME = {
+  id: 'coffee', minQ: 7, maxQ: 12, warmQ: 4, warmTop: 5, cafeQ: 4, stopTop: 0.90,
+  // 한쪽 답 보류(08번 방 19:40, 2탄 v3 와 같은 값): 일찍 끝내려면 '그렇다'와 '아니다'가 각각 stopMinEach 번은 있어야 하고,
+  // '그렇다/아니다'가 oneSidedMin 개 이상인데 전부 한쪽이면(또는 oneSidedLong 개 이상인데 다른 쪽이 stopMinEach 에 못 미치면) 맞히지 않는다.
+  stopMinEach: 2, oneSidedMin: 6, oneSidedLong: 12, ordinal: false, feedback: false, variants: null,
+  types: [{ key: 'AC', color: '#EF767A' }, { key: 'NU', color: '#E3B261' }, { key: 'DK', color: '#7D5A50' }, { key: 'SW', color: '#B9A5E6' }],
+  prior: { ko: [0.14, 0.40, 0.25, 0.21], ja: [0.15, 0.38, 0.30, 0.17] },
+  groups: { ac: { target: 0, cap: 2.4, sym: true }, lt: { target: 0, cap: 2.4, sym: true }, nu: { target: 1, cap: 2.4, sym: true }, dk: { target: 2, cap: 2.4, sym: true }, sw: { target: 3, cap: 2.4, sym: true } },
+  questions: Q.map(function (q) { return q.t ? { p: q.t, grp: q.g, direct: !!q.d } : { p: EVEN4, off: true }; }),
+  cafe: {
+    types: [{ key: 'TG' }, { key: 'LN' }, { key: 'FD' }, { key: 'SP' }],
+    prior: [0.25, 0.25, 0.25, 0.25],
+    minInformed: 2,    // 뒷부분에서 '그렇다/아니다'가 이보다 적으면 카페 스타일을 고르지 않음
+    closeGap: 0.25     // 1·2위 차이가 이보다 작으면 두 스타일을 함께 보여 줌
+  },
+  text: {
+    ja: {
+      brand: 'コーヒーの好み当てゲーム', beta: '',
+      lead: '好きなおやつや飲みもの、コーヒーの飲み方についての質問に答えていくと、酸味派・バランス派・苦味派・ミルク甘め派のどれなのかを、さいごに1回だけ当ててみます。後半の4問では、合いそうなカフェのスタイルも選びます。',
+      notes: ['コーヒーにくわしくなくても答えられます。'],
+      disclaimer: '※ 診断ではなくエンタメ用の推定です',
+      resLabel: 'ゲームが推定したコーヒーの好みは…', hashtag: 'コーヒーの好み当てゲーム',
+      fits: 'この好みに合うと言われる豆',
+      share: function (n, c) { return 'おやつや飲みものの好みから、コーヒーの好みを当ててもらった。\n→ ' + n + (c ? ' / カフェは「' + c + '」' : '') + '\n結果はエンタメ用の推定です'; },
+      aff: function (n) { return n + '向けのコーヒー豆・ドリップバッグを見る'; },
+      types: {
+        AC: { name: '酸味派', line: '果物や花のような、華やかで酸味のあるコーヒーにひかれるタイプ。', chips: ['エチオピア', 'ケニア', '浅煎り'] },
+        NU: { name: 'バランス派', line: 'ナッツやチョコのような、香ばしくてバランスのよいコーヒーにひかれるタイプ。', chips: ['ブラジル', 'コロンビア', '中煎り'] },
+        DK: { name: '苦味派', line: 'ほろ苦くてコクのある、深煎りのコーヒーにひかれるタイプ。', chips: ['マンデリン', '深煎り'] },
+        SW: { name: 'ミルク甘め派', line: 'ミルクや甘みを加えた、まろやかなコーヒーにひかれるタイプ。', chips: ['ラテ向きブレンド', '中深煎り'] }
+      },
+      cafe: {
+        phase1: '前半 · コーヒーの好み', phase2: '後半 · カフェのスタイル',
+        title: '合いそうなカフェのスタイル', sub: '後半の4問から選びました。',
+        eg: 'このスタイルに近いお店・ブランド（例）',
+        also: 'こちらも合いそう：',
+        none: 'カフェのスタイルは、今回は選べませんでした。後半の質問に「わからない」が多かったためです。',
+        notice: 'ブランド名はスタイルの例として挙げたもので、各ブランドとの提携・関係はありません。',
+        card: function (c) { return 'カフェは' + c; },
+        types: {
+          TG: { name: 'テイクアウト派', line: '近くでさっと買って、持ち歩きながら飲む一杯が合いそうです。' },
+          LN: { name: 'ゆったりカフェ派', line: '席でゆっくり過ごせる、広めのカフェが合いそうです。' },
+          FD: { name: '喫茶店派', line: '席まで運んでもらい、フードも楽しみながらくつろげる喫茶店が合いそうです。' },
+          SP: { name: 'スペシャルティ派', line: '豆や淹れ方を選んで味わう、コーヒー専門店が合いそうです。' }
+        }
+      },
+      q: Q.map(function (q) { return q.ja; })
+    },
+    ko: {
+      brand: '커피 취향 맞히기', beta: '',
+      lead: '좋아하는 간식과 음료, 커피 마시는 습관에 관한 질문에 답하다 보면, 산미파·고소파·다크파·달달 라떼파 중 어느 쪽인지 마지막에 딱 한 번 맞혀 볼게요. 2부의 질문 4개로는 어울리는 카페 스타일도 골라 드려요.',
+      notes: ['커피를 잘 몰라도 답할 수 있어요.'],
+      disclaimer: '※ 진단이 아닌 엔터테인먼트용 추정입니다',
+      resLabel: '게임이 추정한 커피 취향은…', hashtag: '커피취향맞히기',
+      fits: '이 취향과 잘 맞는다고 알려진 원두',
+      share: function (n, c) { return '간식이랑 음료 취향으로 커피 취향을 맞혀 준대서 해 봤어요.\n→ ' + n + (c ? ' · 카페는 ' + c : '') + '\n결과는 재미로 보는 추정이에요'; },
+      aff: function (n) { return n + '에게 맞는 원두·드립백 보기'; },
+      types: {
+        AC: { name: '산미파', line: '과일이나 꽃처럼 화사하고 새콤한 커피에 끌리는 타입.', chips: ['에티오피아', '케냐', '라이트 로스트'] },
+        NU: { name: '고소파', line: '견과류나 초콜릿처럼 고소하고 균형 잡힌 커피에 끌리는 타입.', chips: ['브라질', '콜롬비아', '미디엄 로스트'] },
+        DK: { name: '다크파', line: '쌉쌀하고 묵직한, 진하게 볶은 커피에 끌리는 타입.', chips: ['인도네시아 만델링', '다크 로스트'] },
+        SW: { name: '달달 라떼파', line: '우유와 단맛이 어우러진 부드러운 커피에 끌리는 타입.', chips: ['라떼용 블렌드', '미디엄다크 로스트'] }
+      },
+      cafe: {
+        phase1: '1부 · 커피 취향', phase2: '2부 · 카페 스타일',
+        title: '어울리는 카페 스타일', sub: '2부 질문 4개로 골랐어요.',
+        eg: '이런 스타일에 가까운 곳 (예시)',
+        also: '이쪽도 어울릴 것 같아요: ',
+        none: "카페 스타일은 이번에 고르지 못했어요. 2부 질문에 '모르겠다'가 많았기 때문이에요.",
+        notice: '브랜드 이름은 카페 스타일을 보여 주는 예시일 뿐이며, 각 브랜드와 제휴 등 어떤 관계도 없습니다.',
+        card: function (c) { return '카페는 ' + c; },
+        types: {
+          TG: { name: '테이크아웃파', line: '가까운 곳에서 빠르게 사서, 들고 나가 마시는 한 잔이 잘 맞을 것 같아요.' },
+          LN: { name: '머무는 카페파', line: '자리 잡고 오래 머물 수 있는 넓은 카페가 잘 맞을 것 같아요.' },
+          FD: { name: '디저트 카페파', line: '케이크나 빵을 곁들여 느긋하게 쉬는 카페가 잘 맞을 것 같아요.' },
+          SP: { name: '스페셜티파', line: '원두와 내리는 방법을 골라 마시는 로스터리 카페가 잘 맞을 것 같아요.' }
+        }
+      },
+      q: Q.map(function (q) { return q.ko; })
+    }
+  }
+};
+// 원두 취향 모델: 사전확률만 언어(=나라)별로 다르다
+GAME.build = function (variant, lang) {
+  return { types: GAME.types, prior: GAME.prior[lang === 'ko' ? 'ko' : 'ja'], questions: GAME.questions, groups: GAME.groups };
+};
+// 첫 warmQ 문항을 고를 때만 쓰는 모델: 커피를 직접 묻는 문항을 후보에서 뺀다(확률 계산은 위 모델과 같다)
+GAME.buildWarm = function (variant, lang) {
+  var m = GAME.build(variant, lang);
+  return { types: m.types, prior: m.prior, groups: m.groups,
+    questions: m.questions.map(function (q) { return q.direct ? { p: q.p, grp: q.grp, off: true } : q; }) };
+};
+// 카페 스타일 모델: 묶음 없음(문항 4개만 쓰므로 감쇠·상한을 걸지 않는다). 언어별로 표가 다른 문항은 그 언어의 줄을 쓴다
+GAME.buildCafe = function (lang) {
+  var k = lang === 'ko' ? 'ko' : 'ja';
+  return { types: GAME.cafe.types, prior: GAME.cafe.prior, groups: {},
+    questions: Q.map(function (q) { return q.c ? { p: Array.isArray(q.c) ? q.c : q.c[k] } : { p: EVEN4, off: true }; }) };
+};
+if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAME: GAME, Q: Q };
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+
+  /* 시리즈 공용 문구. 게임별 문구(제목·문항·타입 설명·카페 스타일)는 GAME.text 에 있음 */
+  var COMMON = {
+    ja: {
+      start: 'はじめる',
+      meta: function (a, b) { return a + '〜' + b + '問、2分ほどで終わります。登録はいりません。'; },
+      privacy: '答えはこの画面の中だけで計算し、送信も保存もしません。',
+      assump: '質問と計算に使う数値は、実データで学習する前の仮の初期値です。',
+      pick: 'どちらであそびますか',
+      gaugeCap: 'いまの見こみ（名前はさいごに明かします）',
+      gaugeCapOrd: 'いまの見こみ（目もりはさいごに明かします）',
+      max: function (n) { return '最大' + n + '問'; },
+      yes: 'あてはまる', no: 'あてはまらない', unk: 'わからない',
+      back: 'ひとつ前の質問にもどる',
+      suspense: 'さいごに1回だけ、当ててみます…',
+      fits: 'なじみやすいと言われるもの',
+      runner: 'さいごまで迷った候補：',
+      barsTitle: '見こみの比較', barsSub: '棒の長さだけで表しています。',
+      decisiveTitle: '決め手',
+      decisive: function (q, a) { return q + 'に「' + a + '」と答えたところで、ぐっと傾きました。'; },
+      decisiveNone: '決め手になる答えはありませんでした。',
+      chartTitle: '見こみのうつりかわり',
+      chartStart: 'スタート', chartEnd: function (n) { return n + '問目'; }, chartMark: '決め手',
+      chartAria: function (n) { return '見こみが質問ごとに動いた様子の折れ線グラフ。さいごは' + n + 'がいちばん上。'; },
+      fbTitle: '当たっていましたか', fbHit: 'ぴったり', fbLow: 'もっと小さい', fbHigh: 'もっと大きい',
+      fbHitMsg: 'やった、当たりました。', fbMissMsg: 'おしい。教えてくれてありがとう（この答えは送信も保存もしません）。',
+      affTitle: 'おすすめ', pr: 'PR・アフィリエイト広告', affSoon: '（準備中）',
+      shareTitle: 'シェアする', shareX: 'Xでポストする',
+      copy: 'シェア文をコピーする', copied: 'コピーしました', copyFail: 'コピーできませんでした',
+      card11: '画像カードを作る 1:1', card916: '画像カードを作る 9:16',
+      retry: 'もう一度あそぶ', home: 'はじめの画面にもどる', review: '答えた質問を見る',
+      oneSidedText: '答えが「あてはまる」か「あてはまらない」のどちらか一方ばかりだったので、しぼりきれませんでした。逆の内容の質問もまざっています。ひとつずつ思い出しながら、もう一度ためしてみてください。',
+      undecidedTitle: '今回は|決めきれませんでした',
+      undecidedText: '「わからない」が多かったり、見こみが並んだままだったりして、ひとつに絞れませんでした。答えられる質問だけでも「あてはまる」か「あてはまらない」で答えると、当てやすくなります。',
+      ad: '広告スペース（AdSense・承認前は無効）',
+      modalTitle: '画像カード', modalSave: '画像を保存する', modalShare: '画像を共有する', modalClose: 'とじる',
+      modalHint: '保存できないときは、画像を長押ししてください。'
+    },
+    ko: {
+      start: '시작하기',
+      meta: function (a, b) { return a + '~' + b + '문항, 2분쯤이면 끝나요. 가입은 필요 없어요.'; },
+      privacy: '답은 이 화면 안에서만 계산하고, 전송도 저장도 하지 않아요.',
+      assump: '문항과 계산에 쓰는 값은 실제 데이터로 학습하기 전의 초기 가정치입니다.',
+      pick: '어느 쪽으로 할까요',
+      gaugeCap: '지금의 기울기 (이름은 마지막에 공개해요)',
+      gaugeCapOrd: '지금의 기울기 (눈금은 마지막에 공개해요)',
+      max: function (n) { return '최대 ' + n + '문항'; },
+      yes: '그렇다', no: '아니다', unk: '모르겠다',
+      back: '이전 질문으로 돌아가기',
+      suspense: '마지막에 딱 한 번, 맞혀 볼게요…',
+      fits: '잘 어울린다고 알려진 것',
+      runner: '끝까지 고민한 후보: ',
+      barsTitle: '기울기 비교', barsSub: '막대 길이로만 보여 드려요.',
+      decisiveTitle: '결정타',
+      decisive: function (q, a) { return q + "에 '" + a + "'라고 답한 순간 확 기울었어요."; },
+      decisiveNone: '결정타가 된 답은 없었어요.',
+      chartTitle: '기울기가 바뀐 흐름',
+      chartStart: '시작', chartEnd: function (n) { return n + '번째'; }, chartMark: '결정타',
+      chartAria: function (n) { return '기울기가 질문마다 움직인 흐름을 그린 꺾은선 그래프. 마지막에는 ' + n + ' 쪽이 가장 위.'; },
+      fbTitle: '맞았나요?', fbHit: '딱 맞아요', fbLow: '더 작아요', fbHigh: '더 커요',
+      fbHitMsg: '와, 맞혔네요.', fbMissMsg: '아깝네요. 알려 주셔서 고마워요 (이 답은 전송도 저장도 하지 않아요).',
+      affTitle: '추천', pr: '제휴 링크 · 광고', affSoon: ' (준비 중)',
+      shareTitle: '공유하기', shareX: 'X에 올리기',
+      copy: '공유 문구 복사하기', copied: '복사했어요', copyFail: '복사하지 못했어요',
+      card11: '이미지 카드 만들기 1:1', card916: '이미지 카드 만들기 9:16',
+      retry: '다시 하기', home: '처음 화면으로 돌아가기', review: '답한 질문 보기',
+      oneSidedText: "'그렇다'나 '아니다' 한쪽으로만 답해서 좁히지 못했어요. 서로 반대되는 질문도 섞여 있어요. 하나씩 떠올리면서 한 번 더 해 보세요.",
+      undecidedTitle: '이번에는 하나로 정하지 못했어요',
+      undecidedText: "'모르겠다'가 많거나 후보가 나란히 남아서 하나로 좁히지 못했어요. 답할 수 있는 질문만이라도 '그렇다'나 '아니다'로 답하면 맞히기 쉬워져요.",
+      ad: '광고 자리 (AdSense · 승인 전 비활성)',
+      modalTitle: '이미지 카드', modalSave: '이미지 저장하기', modalShare: '이미지 공유하기', modalClose: '닫기',
+      modalHint: '저장이 안 되면 이미지를 길게 눌러 주세요.'
+    }
+  };
+
+  var RULE = { minQ: GAME.minQ, maxQ: GAME.maxQ, stopTop: GAME.stopTop, minGain: GAME.minGain || 0.01 };
+  var TOTAL = RULE.maxQ + GAME.cafeQ;   // 진행 표시의 분모: 앞부분 최대 + 뒷부분 고정 문항 수
+  // n1: 앞부분(원두 취향)에서 답한 문항 수. 앞부분이 끝나기 전에는 null. answers 의 앞 n1 개가 원두 취향, 그 뒤가 카페 스타일.
+  // priorLang: 판을 시작한 언어. 커피 취향의 사전확률은 이 언어의 것으로 고정한다(도중에 언어를 바꿔도 판정이 흔들리지 않게).
+  var state = { lang: 'ja', priorLang: null, screen: 'start', variant: GAME.variants ? null : 'x', answers: [], n1: null, cur: -1, perm: [], perm2: [], busy: false, card: null, model: null, cafe: null };
+  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // 보는 곳이 테마를 정해 주면(data-theme) 그것을 따르고, 아니면 기기 설정을 따른다. 나중에 바뀔 수 있어 그릴 때마다 확인한다
+  function darkMode() {
+    var themeAttr = document.documentElement.getAttribute('data-theme');
+    return themeAttr === 'dark' || (themeAttr !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+  }
+
+  function C() { return COMMON[state.lang]; }
+  function G() { return GAME.text[state.lang]; }
+  function $(sel) { return document.querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  /* 일본어 줄바꿈 후보: 이미 '|' 가 있으면 그대로, 없으면 히라가나 뒤에 한자·가타카나·영숫자가 오는 자리와 읽점 뒤 */
+  function phrase(s) {
+    if (s.indexOf('|') >= 0) return s;
+    var out = '', i, a, b;
+    for (i = 0; i < s.length; i++) {
+      a = s.charAt(i); b = s.charAt(i + 1); out += a;
+      if (!b) break;
+      if (a === '、' || a === '・') out += '|';
+      else if (/[\u3041-\u3096]/.test(a) && !/[おごっ]/.test(a) && /[\u30A1-\u30FA\u4E00-\u9FFF0-9A-Za-z「（]/.test(b)) out += '|';
+    }
+    // 자동 규칙이 낱말 한가운데에 넣은 자리는 지운다
+    ['ほうじ|茶', 'ほろ|苦', '持ち|帰', '淹れ|方', '落ち|着', '持ち|歩'].forEach(function (w) { out = out.split(w).join(w.replace('|', '')); });
+    return out;
+  }
+  function plain(s) { return String(s).replace(/\|/g, ''); }
+  function soft(s) { return state.lang === 'ja' ? esc(phrase(s)).replace(/\|/g, '<wbr>') : esc(plain(s)); }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function ansLabel(a) { var L = C(); return a === 'y' ? L.yes : a === 'n' ? L.no : L.unk; }
+  function quoteQ(q) {   // 문항을 따옴표로 감쌀 때, 문항 안에 이미 따옴표가 있으면 겹치지 않게 한다
+    if (state.lang === 'ja') return '「' + q.replace(/「/g, '『').replace(/」/g, '』') + '」';
+    return q.indexOf("'") >= 0 ? '"' + q + '"' : "'" + q + "'";
+  }
+  function shuffle(n) {
+    var p = [], i, j, t;
+    for (i = 0; i < n; i++) p.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = p[i]; p[i] = p[j]; p[j] = t; }
+    return p;
+  }
+  function shade(hex, f) {   // 밝은 배경에서 선·테두리가 묻히지 않게 한 단계 진한 색
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function h(v) { return ('0' + Math.round(v * f).toString(16)).slice(-2); }
+    return '#' + h(r) + h(g) + h(b);
+  }
+  function edge(hex) { return darkMode() ? hex : shade(hex, 0.82); }
+
+  function model() { return state.model || (state.model = GAME.build(state.variant, state.priorLang || state.lang)); }
+  function cafeModel() { return state.cafe || (state.cafe = GAME.buildCafe(state.lang)); }
+  function pickTaste() {   // 첫 warmQ 문항은 일상 취향 문항의 정보이득 상위 warmTop 개 가운데 무작위, 그 뒤로는 전체에서 정보이득이 가장 큰 것
+    var r;
+    if (state.answers.length < GAME.warmQ) {
+      r = HG.rankQuestions(GAME.buildWarm(state.variant, state.priorLang || state.lang), state.answers);
+      if (r.length) return r[Math.floor(Math.random() * Math.min(GAME.warmTop, r.length))].q;
+    }
+    return HG.pick(model(), state.answers);
+  }
+  function inCafe() { return state.n1 != null; }
+  function tasteAnswers() { return state.n1 == null ? state.answers : state.answers.slice(0, state.n1); }
+  function cafeAnswers() { return state.n1 == null ? [] : state.answers.slice(state.n1); }
+  function sides(list) { var y = 0, n = 0, i; for (i = 0; i < list.length; i++) { if (list[i].a === 'y') y++; else if (list[i].a === 'n') n++; } return { y: y, n: n }; }
+  /* 앞부분을 끝낼지: 최대 문항이면 끝. 그 전에 일찍 끝내려면 엔진의 조건에 더해 '그렇다'와 '아니다'가 각각 stopMinEach 번은 있어야 한다 */
+  function tasteStop() {
+    if (state.answers.length >= RULE.maxQ) return true;
+    if (!HG.shouldStop(model(), state.answers, RULE)) return false;
+    var c = sides(state.answers);
+    return Math.min(c.y, c.n) >= GAME.stopMinEach || HG.rankQuestions(model(), state.answers).length === 0;
+  }
+  /* 판정. 한쪽으로만 답했으면(서로 반대되는 문항이 섞여 있어 단서가 지워진다) 타입을 말하지 않는다 */
+  function tasteVerdict() {
+    var v = HG.verdict(model(), tasteAnswers()), c = sides(tasteAnswers()), inf = c.y + c.n, lo = Math.min(c.y, c.n);
+    v.oneSided = inf >= GAME.oneSidedMin && (lo === 0 || (inf >= GAME.oneSidedLong && lo < GAME.stopMinEach));
+    if (v.oneSided) { v.undecided = true; v.close = false; v.decisive = null; }
+    return v;
+  }
+  function cafeName(i) { return G().cafe.types[cafeModel().types[i].key].name; }
+  /* 카페 스타일: 뒷부분 답만으로 고른다. '그렇다/아니다'가 적거나 1위가 없으면 고르지 않고, 1·2위가 가까우면 둘 다 보여 준다 */
+  function cafeResult() {
+    var ca = cafeAnswers(), informed = 0, i, p, rank;
+    for (i = 0; i < ca.length; i++) if (ca[i].a !== 'u') informed++;
+    if (informed < GAME.cafe.minInformed) return null;
+    p = HG.posterior(cafeModel(), ca);
+    rank = p.map(function (_, k) { return k; }).sort(function (a, b) { return p[b] - p[a] || a - b; });
+    if (p[rank[0]] - p[rank[1]] < 1e-9) return null;
+    return { probs: p, top: rank[0], second: rank[1], close: p[rank[0]] - p[rank[1]] < GAME.cafe.closeGap };
+  }
+  function pickCafe() {   // 뒷부분 첫 문항만 상위 셋 가운데서 무작위(매번 같은 질문으로 시작하지 않게), 그 뒤로는 정보이득 1위
+    var r = HG.rankQuestions(cafeModel(), cafeAnswers());
+    if (!r.length) return -1;
+    if (cafeAnswers().length === 0) return r[Math.floor(Math.random() * Math.min(3, r.length))].q;
+    return r[0].q;
+  }
+  function cafeDone() { return cafeAnswers().length >= GAME.cafeQ || pickCafe() < 0; }
+  function typeName(i) { var t = model().types[i]; return t.name ? t.name[state.lang] : G().types[t.key].name; }
+  function typeInfo(i) { var t = model().types[i]; return (G().types && G().types[t.key]) || null; }
+  function qText(qi) {
+    var e = G().q[qi];
+    if (!Array.isArray(e)) e = e[state.variant];
+    return e;
+  }
+
+  /* ── 타입 띠: 기본은 곧은 띠. shape 가 있으면 물결(W)·마디 있는 선(N) — 색 말고 모양으로도 구분되게 ── */
+  function bandPts(shape, w, amp) {
+    var pts = [], i, n;
+    if (shape === 'W') {
+      n = 56;
+      for (i = 0; i <= n; i++) pts.push([w * i / n, amp * Math.sin(Math.PI * 2 * 3.5 * i / n)]);
+      return pts;
+    }
+    if (shape === 'N') {
+      return [[0, 0.3], [0.15, -0.9], [0.29, 0.6], [0.46, -0.5], [0.6, 0.95], [0.77, -0.75], [0.9, 0.35], [1, -0.25]]
+        .map(function (f) { return [f[0] * w, f[1] * amp]; });
+    }
+    return [[0, 0], [w, 0]];
+  }
+  function bandSVG(type, w, h, sw) {
+    var pts = bandPts(type.shape, w - sw, (h - sw) / 2 - 1);
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + r1(p[0]) + ' ' + r1(p[1]); }).join('');
+    var s = '<svg class="band" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">' +
+      '<g transform="translate(' + sw / 2 + ' ' + h / 2 + ')">' +
+      '<path d="' + d + '" fill="none" stroke="' + type.color + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (type.shape === 'N') {
+      pts.slice(1, -1).forEach(function (p) {
+        s += '<circle cx="' + r1(p[0]) + '" cy="' + r1(p[1]) + '" r="' + r1(sw * 0.26) + '" fill="var(--bg)"/>';
+      });
+    }
+    return s + '</g></svg>';
+  }
+
+  /* ── 광고: 설정이 비어 있으면 점선 자리만. 채우면 AdSense 스크립트를 한 번 불러 두 자리에 넣음 ── */
+  var adsReady = false;
+  function initAds() {
+    var slots = [['ad-top', ADSENSE_SLOT_TOP], ['ad-result', ADSENSE_SLOT_BOTTOM]];
+    var live = !!ADSENSE_CLIENT_ID;
+    slots.forEach(function (s) {
+      var el = $('#' + s[0]);
+      if (!(live && s[1])) { el.textContent = C().ad; el.className = 'ad' + (SHOW_EMPTY_SLOTS ? '' : ' off'); return; }
+      if (adsReady) return;
+      el.className = 'ad live';
+      el.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' + esc(ADSENSE_CLIENT_ID) +
+        '" data-ad-slot="' + esc(s[1]) + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+    });
+    if (live && !adsReady && (ADSENSE_SLOT_TOP || ADSENSE_SLOT_BOTTOM)) {
+      adsReady = true;
+      var sc = document.createElement('script');
+      sc.async = true; sc.crossOrigin = 'anonymous';
+      sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADSENSE_CLIENT_ID);
+      document.head.appendChild(sc);
+      slots.forEach(function (s) { if (s[1]) (window.adsbygoogle = window.adsbygoogle || []).push({}); });
+    }
+  }
+
+  /* ── 화면 전환 ── */
+  function show(name) {
+    state.screen = name;
+    ['start', 'quiz', 'result'].forEach(function (s) { $('#s-' + s).hidden = s !== name; });
+    $('#ad-top').hidden = name !== 'result';
+    $('#ad-result').hidden = name !== 'result';
+    renderChrome();
+    window.scrollTo(0, 0);
+  }
+  function renderChrome() {
+    var L = C(), g = G();
+    document.documentElement.lang = state.lang;
+    document.title = g.brand + g.beta;
+    $('#brand').textContent = g.brand + g.beta;
+    $('#brand').className = 'brand' + (state.screen === 'start' ? ' off' : '');
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === state.lang));
+    });
+    $('#foot').innerHTML = (state.screen === 'start' ? '' : '<p>' + esc(g.disclaimer) + '</p>') + '<p>' + esc(L.assump) + '</p><p>' + esc(L.privacy) + '</p>';
+    initAds();
+  }
+  function render() {
+    state.model = null; state.cafe = null;   // 언어·구분이 바뀌면 사전확률·표를 다시 만든다(답한 내용은 그대로 다시 계산)
+    renderChrome();
+    if (state.screen === 'start') renderStart();
+    else if (state.screen === 'quiz') renderQuiz();
+    else renderResult(false);
+  }
+
+  /* ── 시작 ── */
+  function renderStart() {
+    var L = C(), g = G(), html;
+    html = '<h1>' + esc(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
+      '<p class="lead">' + esc(g.lead) + '</p>';
+    if (GAME.variants) {
+      html += '<div class="pick" role="group" aria-label="' + esc(L.pick) + '"><p>' + esc(L.pick) + '</p><div class="two">' +
+        GAME.variants.map(function (v) {
+          return '<button type="button" class="btn" data-act="variant" data-v="' + v + '" aria-pressed="' + (state.variant === v) + '">' + esc(g.variants[v]) + '</button>';
+        }).join('') + '</div></div>';
+    } else {
+      html += '<ul class="trio" role="list">' + model().types.map(function (t, i) {
+        return '<li><span>' + esc(typeName(i)) + '</span>' + bandSVG(t, 300, 30, 9) + '</li>';
+      }).join('') + '</ul>';
+    }
+    html += '<button type="button" class="btn btn-primary" data-act="start"' + (state.variant ? '' : ' disabled') + '>' + esc(L.start) + '</button>' +
+      '<p class="note">' + esc(L.meta(RULE.minQ + GAME.cafeQ, TOTAL)) + '</p>' +
+      g.notes.map(function (n) { return '<p class="note">' + esc(n) + '</p>'; }).join('') +
+      '<p class="note note-strong">' + esc(g.disclaimer) + '</p>';
+    $('#s-start').innerHTML = html;
+  }
+
+  /* ── 문항 ── */
+  function renderQuiz() {
+    var L = C(), n = model().types.length, i, gauge;
+    function choice(a, mark, cls) {
+      return '<button type="button" class="choice ' + cls + '" data-act="ans" data-a="' + a + '">' +
+        '<span class="mark" aria-hidden="true">' + mark + '</span><span>' + esc(ansLabel(a)) + '</span></button>';
+    }
+    if (GAME.ordinal) {   // 사이즈처럼 순서가 있는 후보: 자리 그대로, 눈금 없이 높이만
+      gauge = '<p class="gauge-cap">' + esc(L.gaugeCapOrd) + '</p><div class="gauge-cols">';
+      for (i = 0; i < n; i++) gauge += '<i></i>';
+      gauge += '</div>';
+    } else {              // 타입: 판마다 자리를 섞고, 이름·숫자 없이 길이만
+      gauge = '<p class="gauge-cap">' + esc(L.gaugeCap) + '</p>';
+      for (i = 0; i < n; i++) gauge += '<div class="gauge-row"><i></i></div>';
+    }
+    $('#s-quiz').innerHTML =
+      '<div class="progress"><span><b id="q-num"></b></span><span>' + esc(L.max(TOTAL)) + '</span></div>' +
+      '<div class="pbar" aria-hidden="true"><i id="q-bar"></i></div>' +
+      '<div class="gauge" aria-hidden="true">' + gauge + '</div>' +
+      '<div id="q-live" aria-live="polite"><p class="phase" id="q-phase"></p><h2 class="q phr" id="q-text" tabindex="-1"></h2><p class="hint" id="q-hint"></p></div>' +
+      '<div class="choices" id="q-choices">' + choice('y', '○', '') + choice('n', '×', '') + choice('u', '？', 'choice-unk') + '</div>' +
+      '<button type="button" class="link" data-act="back" id="q-back">' + esc(L.back) + '</button>';
+    updateGauge();
+    updateQuestion(false);
+  }
+  function updateGauge() {   // 앞부분은 원두 취향, 뒷부분은 카페 스타일의 기울기(둘 다 네 줄, 이름·숫자 없이 길이만)
+    var cafe = inCafe();
+    var p = cafe ? HG.posterior(cafeModel(), cafeAnswers()) : HG.posterior(model(), state.answers);
+    var perm = cafe ? state.perm2 : state.perm;
+    [].forEach.call(document.querySelectorAll('.gauge-row i'), function (el, i) { el.style.width = Math.max(3, p[perm[i]] * 100) + '%'; });
+  }
+  function barPct() {   // 앞부분: 답한 수 / 전체 최대.  뒷부분: (전체 최대 − 남은 카페 문항) / 전체 최대
+    var n = state.answers.length;
+    if (!inCafe()) return n / TOTAL * 100;
+    return (TOTAL - GAME.cafeQ + cafeAnswers().length) / TOTAL * 100;
+  }
+  function updateQuestion(focus) {
+    var n = state.answers.length, t = qText(state.cur);
+    $('#q-num').textContent = 'Q' + (n + 1);
+    $('#q-bar').style.width = barPct() + '%';
+    var ph = inCafe() ? G().cafe.phase2 : G().cafe.phase1;
+    if ($('#q-phase').textContent !== ph) $('#q-phase').textContent = ph;   // 바뀔 때만 고쳐 써서 화면 낭독기가 매번 읽지 않게
+    $('#q-text').innerHTML = soft(t[0]);
+    $('#q-hint').textContent = t[1] || '';
+    $('#q-back').disabled = n === 0;
+    [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) {
+      b.disabled = false; b.classList.remove('picked');
+    });
+    if (focus) $('#q-text').focus({ preventScroll: true });
+  }
+  function answer(btn) {
+    if (state.busy || state.screen !== 'quiz') return;
+    state.busy = true;
+    state.answers.push({ q: state.cur, a: btn.getAttribute('data-a') });
+    btn.classList.add('picked');
+    [].forEach.call(document.querySelectorAll('#q-choices .choice'), function (b) { b.disabled = true; });
+    updateGauge();   // 방금 답까지 반영한 기울기를 먼저 보여 준다(앞부분의 마지막 답이면 원두 취향 쪽)
+    // 앞부분이 끝나면(더 좁혀지지 않거나 최대 문항) 뒷부분으로 넘어가고, 뒷부분 문항을 다 답하면 끝
+    if (!inCafe() && tasteStop()) state.n1 = state.answers.length;
+    var done = inCafe() && cafeDone();
+    $('#q-bar').style.width = (done ? 100 : barPct()) + '%';
+    setTimeout(function () {
+      if (!done) { state.cur = inCafe() ? pickCafe() : pickTaste(); state.busy = false; updateGauge(); updateQuestion(true); return; }
+      // 마지막 답 뒤: 한 박자 쉬고 한 번만 단정
+      $('#q-live').innerHTML = '<p class="suspense phr">' + soft(C().suspense) + '</p>';
+      $('#q-choices').hidden = true; $('#q-back').hidden = true;
+      setTimeout(function () { state.busy = false; show('result'); renderResult(true); }, reducedMotion ? 0 : 900);
+    }, reducedMotion ? 250 : 420);
+  }
+  function back() {
+    if (state.busy || !state.answers.length) return;
+    state.cur = state.answers.pop().q;   // 방금 답한 문항으로 되돌아감
+    if (state.n1 != null && state.answers.length < state.n1) state.n1 = null;   // 앞부분의 마지막 문항으로 돌아가면 앞부분을 다시 연다
+    updateGauge();
+    updateQuestion(true);
+  }
+  function startGame() {
+    if (!state.variant) return;
+    closeCard();
+    state.answers = []; state.n1 = null; state.priorLang = state.lang; state.model = null; state.cafe = null; state.busy = false;
+    state.perm = shuffle(model().types.length);
+    state.perm2 = shuffle(cafeModel().types.length);
+    state.cur = pickTaste();
+    show('quiz');
+    renderQuiz();
+    $('#q-text').focus({ preventScroll: true });   // 첫 질문이 읽히게
+  }
+
+  /* ── 결과 ── */
+  function shareBody(v) {   // 카페는 스타일 이름만 넣는다(브랜드 이름은 공유 문구·카드에 넣지 않음)
+    var g = G(), c = cafeResult();
+    return g.share(typeName(v.top), c ? cafeName(c.top) : '') + '\n#' + g.hashtag;
+  }
+  function cafeHTML() {
+    var t = G().cafe, c = cafeResult(), html = '<section class="sec cafe"><h2>' + esc(t.title) + '</h2><p class="sub">' + esc(t.sub) + '</p>';
+    if (!c) return html + '<p class="cafe-none">' + esc(t.none) + '</p></section>';
+    var shown = false;
+    function block(i, alt) {
+      var key = cafeModel().types[i].key, info = t.types[key];
+      var eg = CAFE_EXAMPLES_ENABLED && CAFE_EXAMPLES[state.lang] && CAFE_EXAMPLES[state.lang][key];
+      eg = eg ? [].concat(eg) : [];   // 설정에 글자 하나만 적어도 되게
+      var s = alt ? '<p class="cafe-alt">' + esc(t.also) + '<b>' + esc(info.name) + '</b></p>'
+                  : '<p class="cafe-name">' + esc(info.name) + '</p><p class="cafe-line">' + esc(info.line) + '</p>';
+      if (eg.length) {
+        shown = true;
+        s += '<p class="fits">' + esc(t.eg) + '</p><ul class="chips" role="list">' + eg.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+      }
+      return s;
+    }
+    html += block(c.top, false);
+    if (c.close) html += block(c.second, true);
+    if (shown) html += '<p class="cafe-note">' + esc(t.notice) + '</p>';
+    return html + '</section>';
+  }
+  function pageUrl() {   // 배포된 뒤(http/https)에만 주소를 붙인다. 쿼리·해시는 넣지 않는다.
+    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  }
+  function chartSVG(v) {
+    var L = C(), traj = v.trajectory, n = traj.length - 1, types = model().types;
+    var W = 340, H = 196, x0 = 8, x1 = 226, yT = 20, yB = 160, i;
+    var shown = v.rank.slice(0, 3), mx = 0;
+    traj.forEach(function (row) { shown.forEach(function (t) { if (row[t] > mx) mx = row[t]; }); });
+    var top = GAME.ordinal ? Math.min(1, Math.max(0.5, mx * 1.08)) : 1;   // 칸이 많은 게임은 세로를 넉넉히 씀(눈금 숫자는 없음)
+    function X(k) { return r1(x0 + (x1 - x0) * k / Math.max(1, n)); }
+    function Y(p) { return r1(yB - (yB - yT) * Math.min(1, p / top)); }
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(L.chartAria(typeName(v.top))) + '">';
+    [0, 0.5, 1].forEach(function (p) {
+      s += '<line class="grid" x1="' + x0 + '" y1="' + r1(yB - (yB - yT) * p) + '" x2="' + x1 + '" y2="' + r1(yB - (yB - yT) * p) + '"/>';
+    });
+    // 상위 세 후보만. 1위 실선 / 2위 파선 / 3위 점선 (색은 후보 색, 끝 라벨은 이름만)
+    shown.slice().reverse().forEach(function (t) {
+      var r = shown.indexOf(t), col = edge(types[t].color), d = '';
+      traj.forEach(function (row, k) { d += (k ? 'L' : 'M') + X(k) + ' ' + Y(row[t]); });
+      s += '<path class="ln r' + r + '" stroke="' + col + '" d="' + d + '"/>' +
+        '<circle fill="' + col + '" cx="' + X(n) + '" cy="' + Y(traj[n][t]) + '" r="4"/>';
+    });
+    var labels = shown.map(function (t) { return { t: t, y: Y(v.probs[t]) + 4 }; });
+    for (i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 15) labels[i].y = labels[i - 1].y + 15;
+    var over = labels[labels.length - 1].y - (yB + 6);
+    if (over > 0) labels.forEach(function (l) { l.y -= over; });
+    labels.forEach(function (l) {
+      s += '<text class="lbl" x="' + (x1 + 12) + '" y="' + r1(l.y) + '">' + esc(typeName(l.t)) + '</text>';
+    });
+    if (v.decisive) {
+      var di = v.decisive.step + 1, cx = X(di), cy = Y(traj[di][v.top]);
+      var left = cx - 10 - 40 >= x0;   // 1위 선은 이 점에서 오른쪽 위로 올라가므로 라벨은 왼쪽 위(자리가 없으면 오른쪽 아래)
+      s += '<circle class="mk" cx="' + cx + '" cy="' + cy + '" r="5.5"/>' +
+        '<text class="mk-t" text-anchor="' + (left ? 'end' : 'start') + '" x="' + r1(left ? cx - 10 : cx + 10) + '" y="' + r1(left ? cy - 6 : cy + 15) + '">' + esc(L.chartMark) + '</text>';
+    }
+    s += '<text class="ax" x="' + x0 + '" y="' + (H - 8) + '">' + esc(L.chartStart) + '</text>' +
+      '<text class="ax" text-anchor="end" x="' + x1 + '" y="' + (H - 8) + '">' + esc(L.chartEnd(n)) + '</text>';
+    return s + '</svg>';
+  }
+  function reviewHTML() {
+    return '<details class="review"><summary>' + esc(C().review) + '</summary><ol>' +
+      state.answers.map(function (a) {
+        return '<li>' + esc(plain(qText(a.q)[0])) + '<span>' + esc(ansLabel(a.a)) + '</span></li>';
+      }).join('') + '</ol></details>';
+  }
+  function affHTML(v) {
+    var L = C(), key = model().types[v.top].key, label = G().aff(typeName(v.top));
+    var url = AFFILIATE_ENABLED && AFFILIATE_LINKS[state.lang] && AFFILIATE_LINKS[state.lang][key];
+    if (!/^https:\/\//.test(String(url || ''))) url = '';
+    if (!url && !SHOW_EMPTY_SLOTS) return '';
+    return '<section class="sec aff"><h2>' + esc(L.affTitle) + '</h2><p class="pr">' + esc(L.pr) + '</p>' +
+      (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="sponsored nofollow noopener">' + esc(label) + '</a>'
+           : '<p class="aff-empty">' + esc(label + L.affSoon) + '</p>') + '</section>';
+  }
+  function renderResult(animate) {
+    var L = C(), g = G(), m = model(), v = tasteVerdict(), el = $('#s-result'), html;
+    if (v.undecided) {
+      el.className = '';
+      el.innerHTML =
+        '<p class="badge">' + esc(g.disclaimer) + '</p>' +
+        '<h1 class="phr" tabindex="-1" id="res-h">' + soft(L.undecidedTitle) + '</h1>' +
+        '<p class="lead">' + esc(v.oneSided ? L.oneSidedText : L.undecidedText) + '</p>' +
+        (v.oneSided ? '' : cafeHTML()) +
+        '<button type="button" class="btn btn-primary retry" data-act="start">' + esc(L.retry) + '</button>' +
+        reviewHTML();
+      $('#res-h').focus({ preventScroll: true });
+      return;
+    }
+    var type = m.types[v.top], info = typeInfo(v.top), name = typeName(v.top);
+    var units = 0; Array.from(name).forEach(function (ch) { units += /[\u0020-\u007E]/.test(ch) ? 0.62 : 1.02; });
+    var body = shareBody(v), url = pageUrl();
+    var xHref = 'https://x.com/intent/post?text=' + encodeURIComponent(body) + (url ? '&url=' + encodeURIComponent(url) : '');
+    var mx = Math.max.apply(null, v.probs);
+    var rows = GAME.ordinal ? m.types.map(function (_, i) { return i; }) : v.rank;   // 사이즈는 순서대로, 타입은 1위부터
+    html =
+      '<p class="badge">' + esc(g.disclaimer) + '</p>' +
+      '<p class="res-label">' + esc(g.resLabel) + '</p>' +
+      '<h1 class="res-name" tabindex="-1" id="res-h" style="font-size:min(72px,calc((min(100vw,430px) - 44px) / ' + r1(units) + '))">' + esc(name) + '</h1>' +
+      '<div class="res-band">' + bandSVG(type, 340, 40, 13) + '</div>' +
+      '<p class="res-line phr">' + soft(info ? info.line : g.line) + '</p>' +
+      (info ? '<p class="fits">' + esc(g.fits || L.fits) + '</p><ul class="chips" role="list">' + info.chips.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+      (v.close ? '<p class="runner">' + esc(L.runner + typeName(v.second)) + '</p>' : '') +
+
+      cafeHTML() +
+
+      '<section class="sec"><h2>' + esc(L.barsTitle) + '</h2><p class="sub">' + esc(L.barsSub) + '</p>' +
+      '<ol class="bars' + (rows.length > 5 ? ' dense' : '') + '" role="list">' + rows.map(function (t) {
+        var w = GAME.ordinal ? v.probs[t] / mx : v.probs[t];
+        return '<li' + (t === v.top ? ' class="top-row"' : '') + '><span>' + esc(typeName(t)) + '</span><span class="bar" aria-hidden="true">' +
+          '<i style="background:' + m.types[t].color + ';border-color:' + edge(m.types[t].color) + '" data-w="' + r1(w * 100) + '"></i></span></li>';
+      }).join('') + '</ol></section>' +
+
+      (GAME.feedback ? '<section class="sec fb"><h2>' + esc(L.fbTitle) + '</h2><div class="three">' +
+        '<button type="button" class="btn" data-act="fb" data-f="low">' + esc(L.fbLow) + '</button>' +
+        '<button type="button" class="btn" data-act="fb" data-f="hit">' + esc(L.fbHit) + '</button>' +
+        '<button type="button" class="btn" data-act="fb" data-f="high">' + esc(L.fbHigh) + '</button></div>' +
+        '<p class="fb-msg" id="fb-msg" role="status"></p></section>' : '') +
+
+      '<section class="sec"><h2>' + esc(L.decisiveTitle) + '</h2><p>' +
+      esc(v.decisive ? L.decisive(quoteQ(plain(qText(v.decisive.q)[0])), ansLabel(v.decisive.a)) : L.decisiveNone) + '</p></section>' +
+
+      '<section class="sec"><h2>' + esc(L.chartTitle) + '</h2>' + chartSVG(v) + '</section>' +
+
+      affHTML(v) +
+
+      '<section class="sec"><h2>' + esc(L.shareTitle) + '</h2><div class="share">' +
+      '<a class="btn btn-x" id="share-x" href="' + esc(xHref) + '" target="_blank" rel="noopener noreferrer">' + esc(L.shareX) + '</a>' +
+      '<button type="button" class="btn" data-act="copy">' + esc(L.copy) + '</button>' +
+      '<div class="two"><button type="button" class="btn" data-act="card" data-fmt="1x1">' + esc(L.card11) + '</button>' +
+      '<button type="button" class="btn" data-act="card" data-fmt="9x16">' + esc(L.card916) + '</button></div>' +
+      '</div></section>' +
+
+      '<button type="button" class="btn btn-primary retry" data-act="start">' + esc(L.retry) + '</button>' +
+      (GAME.variants ? '<button type="button" class="link" data-act="home">' + esc(L.home) + '</button>' : '') +
+      reviewHTML();
+    el.className = animate ? 'reveal' : '';
+    el.innerHTML = html;
+    var fills = el.querySelectorAll('.bar i');
+    function grow() { [].forEach.call(fills, function (f) { f.style.width = f.getAttribute('data-w') + '%'; }); }
+    if (animate && !reducedMotion) requestAnimationFrame(function () { requestAnimationFrame(grow); }); else grow();
+    $('#res-h').focus({ preventScroll: true });
+  }
+  function feedback(kind) {   // 화면 안에서만 반응. 어디로도 보내거나 남기지 않음
+    var L = C();
+    $('#fb-msg').textContent = kind === 'hit' ? L.fbHitMsg : L.fbMissMsg;
+  }
+
+  /* ── 공유: 문구 복사 ── */
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 1800);
+  }
+  function copyText() {
+    var L = C(), v = tasteVerdict(), url = pageUrl();
+    var text = shareBody(v) + (url ? '\n' + url : '');
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? L.copied : L.copyFail);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(L.copied); }, fallback);
+    } else fallback();
+  }
+
+  /* ── 공유 카드 (Canvas → PNG). 항상 밝은 팔레트. 숫자 없이 이름과 막대 길이만 ── */
+  var CARD = { bg: '#FFF8F3', ink: '#2B2230', lav: '#DDA15E', lavDeep: '#8A5522', lavSoft: '#F7E9D7', muted: '#6B6170', track: '#EFE8EA' };
+  var CARD_FONT = {
+    ja: '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",sans-serif',
+    ko: '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif'
+  };
+  function rrect(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function drawBand(g, shape, x, y, w, amp, lw, color, dot) {
+    var pts = bandPts(shape, w, amp);
+    g.save(); g.translate(x, y);
+    g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color;
+    g.beginPath();
+    pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+    g.stroke();
+    if (shape === 'N') {
+      g.fillStyle = dot;
+      pts.slice(1, -1).forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], lw * 0.26, 0, Math.PI * 2); g.fill(); });
+    }
+    g.restore();
+  }
+  function wrapLines(g, text, maxW) {   // 일본어는 문절, 한국어는 어절 단위로 줄을 채운다
+    var ko = state.lang === 'ko', sep = ko ? ' ' : '';
+    var lines = [], line = '';
+    (ko ? plain(text).split(' ') : phrase(text).split('|')).forEach(function (tok) {
+      var test = line ? line + sep + tok : tok;
+      if (!line || g.measureText(test).width <= maxW) line = test;
+      else { lines.push(line); line = tok; }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function drawCard(fmt, v) {
+    var gt = G(), m = model(), type = m.types[v.top], info = typeInfo(v.top), name = typeName(v.top);
+    var story = fmt === '9x16';
+    var W = 1080, H = story ? 1920 : 1080;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    // 9:16 은 위 15%·아래 20% 를 플랫폼 UI 가 가릴 수 있어, 글자는 그 사이(288~1536)에만 둔다
+    var safeTop = story ? Math.round(H * 0.15) : 0, safeBot = story ? Math.round(H * 0.80) : H;
+    var X0 = 96, X1 = W - 96, CW = X1 - X0;
+    var ext = { top: H, bottom: 0 };
+    function font(weight, size) { g.font = weight + ' ' + size + 'px ' + CARD_FONT[state.lang]; }
+    function put(str, x, y, size) {
+      g.fillText(str, x, y);
+      ext.top = Math.min(ext.top, y - size); ext.bottom = Math.max(ext.bottom, y + size * 0.3);
+    }
+    var Y = story
+      ? { brand: 396, label: 560, name: 762, nameSize: 176, band: 858, desc: 1004, descSize: 42, descLH: 64, bars: 1176, barGap: 72, tag: 1430, note: 1492 }
+      : { brand: 132, label: 250, name: 420, nameSize: 164, band: 498, desc: 614, descSize: 40, descLH: 60, bars: 756, barGap: 60, tag: 958, note: 1008 };
+
+    g.fillStyle = CARD.bg; g.fillRect(0, 0, W, H);
+    if (story) {   // 안전영역 밖은 글자 없이 무늬만
+      g.fillStyle = CARD.lavSoft;
+      g.fillRect(0, 0, W, safeTop - 36); g.fillRect(0, safeBot + 36, W, H - safeBot - 36);
+      ['', 'W', 'N'].forEach(function (sh, i) {
+        drawBand(g, sh, 120, 66 + i * 60, W - 240, 13, 12, '#FFFFFF', CARD.lavSoft);
+        drawBand(g, sh, 120, safeBot + 132 + i * 60, W - 240, 13, 12, '#FFFFFF', CARD.lavSoft);
+      });
+    } else {
+      g.strokeStyle = CARD.lav; g.lineWidth = 6; rrect(g, 30, 30, W - 60, H - 60, 44); g.stroke();
+    }
+
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    font(700, 36); g.fillStyle = CARD.lavDeep; put(gt.brand + gt.beta, X0, Y.brand, 36);
+    font(500, 38); g.fillStyle = CARD.muted; put(gt.resLabel, X0, Y.label, 38);
+
+    var size = Y.nameSize;
+    font(800, size);
+    while (g.measureText(name).width > CW && size > 72) { size -= 4; font(800, size); }
+    g.fillStyle = CARD.ink; put(name, X0 - 4, Y.name, size);
+
+    drawBand(g, type.shape, X0 + 13, Y.band, CW - 26, 17, 26, type.color, CARD.bg);   // 타입 포인트 컬러 띠
+
+    var line = info ? info.line : gt.line, dSize = Y.descSize, dLines;
+    font(600, dSize); dLines = wrapLines(g, line, CW);
+    while (dLines.length > 2 && dSize > 28) { dSize -= 2; font(600, dSize); dLines = wrapLines(g, line, CW); }
+    g.fillStyle = CARD.ink;
+    dLines.forEach(function (ln, i) { put(ln, X0, Y.desc + i * Y.descLH, dSize); });
+
+    var mx = Math.max.apply(null, v.probs), nameW = 0;
+    var cafe = cafeResult(), nBars = cafe ? 2 : 3;   // 카페 스타일을 골랐으면 셋째 줄 자리에 그 이름을 적는다
+    font(700, 30);
+    v.rank.slice(0, nBars).forEach(function (t) { nameW = Math.max(nameW, g.measureText(typeName(t)).width); });
+    var trackX = X0 + Math.max(196, Math.ceil(nameW) + 36), trackW = X1 - trackX;
+    if (cafe) {
+      var cTxt = gt.cafe.card(cafeName(cafe.top)), cSize = 34;
+      font(700, cSize);
+      while (g.measureText(cTxt).width > CW && cSize > 24) { cSize -= 2; font(700, cSize); }
+      g.fillStyle = CARD.lavDeep; put(cTxt, X0, Y.bars + 2 * Y.barGap + 12, cSize);
+    }
+    v.rank.slice(0, nBars).forEach(function (t, i) {   // 상위 후보만
+      var cy = Y.bars + i * Y.barGap, col = m.types[t].color;
+      var w = GAME.ordinal ? v.probs[t] / mx : v.probs[t];
+      font(700, 30); g.fillStyle = CARD.ink; put(typeName(t), X0, cy + 11, 30);
+      g.fillStyle = CARD.track; rrect(g, trackX, cy - 11, trackW, 22, 11); g.fill();
+      g.fillStyle = col; g.strokeStyle = shade(col, 0.82); g.lineWidth = 2;
+      rrect(g, trackX, cy - 11, Math.max(22, trackW * w), 22, 11); g.fill(); g.stroke();
+    });
+
+    font(700, 34); g.fillStyle = CARD.lavDeep; put('#' + gt.hashtag, X0, Y.tag, 34);
+    font(500, 24); g.fillStyle = CARD.muted; put(gt.disclaimer, X0, Y.note, 24);
+
+    // QA 용: 글자가 놓인 세로 범위와 안전영역(픽셀)
+    cv.setAttribute('data-text-top', String(Math.round(ext.top)));
+    cv.setAttribute('data-text-bottom', String(Math.round(ext.bottom)));
+    cv.setAttribute('data-safe-top', String(safeTop));
+    cv.setAttribute('data-safe-bottom', String(safeBot));
+    return cv;
+  }
+  function openCard(fmt) {
+    var L = C(), v = tasteVerdict();
+    if (v.undecided) return;
+    var cv = drawCard(fmt, v);
+    var name = GAME.id + '-' + model().types[v.top].key.toLowerCase() + '-' + fmt + '.png';
+    var my = ++cardSeq;
+    cv.toBlob(function (blob) {
+      if (!blob || my !== cardSeq || state.screen !== 'result') return;
+      closeCard(); cardSeq = my;
+      var url = URL.createObjectURL(blob);
+      var file = null;
+      try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
+      var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+      state.card = { url: url, file: file };
+      var md = $('#modal');
+      md.setAttribute('aria-label', L.modalTitle);
+      md.innerHTML = '<div class="sheet">' +
+        '<img id="card-img" alt="' + esc(L.modalTitle + ' ' + (fmt === '9x16' ? '9:16' : '1:1') + ' — ' + typeName(v.top)) + '" src="' + url + '"' +
+        ' data-text-top="' + cv.getAttribute('data-text-top') + '" data-text-bottom="' + cv.getAttribute('data-text-bottom') + '"' +
+        ' data-safe-top="' + cv.getAttribute('data-safe-top') + '" data-safe-bottom="' + cv.getAttribute('data-safe-bottom') + '">' +
+        '<a class="btn btn-primary" id="card-save" href="' + url + '" download="' + name + '">' + esc(L.modalSave) + '</a>' +
+        (canShare ? '<button type="button" class="btn" data-act="card-share">' + esc(L.modalShare) + '</button>' : '') +
+        '<button type="button" class="btn" data-act="card-close" id="card-close">' + esc(L.modalClose) + '</button>' +
+        '<p class="hint">' + esc(L.modalHint) + '</p></div>';
+      md.hidden = false;
+      $('#card-close').focus({ preventScroll: true });
+    }, 'image/png');
+  }
+  var cardSeq = 0;
+  function closeCard() {
+    var md = $('#modal');
+    cardSeq++;
+    if (state.card) { URL.revokeObjectURL(state.card.url); state.card = null; }
+    md.hidden = true; md.innerHTML = '';
+  }
+  function shareCard() {
+    if (!state.card || !state.card.file || !navigator.share) return;
+    navigator.share({ files: [state.card.file] }).catch(function () {});   // 기기의 공유 시트를 여는 것뿐
+  }
+
+  /* ── 이벤트 ── */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) { if (e.target === $('#modal')) closeCard(); return; }
+    var act = el.getAttribute('data-act');
+    if (act === 'lang') { if (el.getAttribute('data-lang') !== state.lang && !state.busy) { state.lang = el.getAttribute('data-lang'); closeCard(); render(); el.focus({ preventScroll: true }); } }
+    else if (act === 'variant') { state.variant = el.getAttribute('data-v'); state.model = null; renderStart(); }
+    else if (act === 'start') startGame();
+    else if (act === 'home') { state.answers = []; state.n1 = null; state.priorLang = null; state.model = null; show('start'); renderStart(); }
+    else if (act === 'ans') answer(el);
+    else if (act === 'back') back();
+    else if (act === 'fb') feedback(el.getAttribute('data-f'));
+    else if (act === 'copy') copyText();
+    else if (act === 'card') openCard(el.getAttribute('data-fmt'));
+    else if (act === 'card-close') closeCard();
+    else if (act === 'card-share') shareCard();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('#modal').hidden) closeCard();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
