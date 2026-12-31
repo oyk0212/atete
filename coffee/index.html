@@ -2,12 +2,11 @@
 <html lang="ja">
 <head>
 <meta name="google-adsense-account" content="ca-pub-1329607295886538">
+<link rel="canonical" href="https://atete.top/coffee/">
+<meta property="og:url" content="https://atete.top/coffee/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>コーヒーの好み当てゲーム</title>
-<link rel="canonical" href="https://atete.top/coffee/">
-<meta property="og:site_name" content="atete.top">
-<meta property="og:url" content="https://atete.top/coffee/">
 <meta name="description" content="好きなおやつや飲みもの、コーヒーの飲み方に答えると、酸味派・バランス派・苦味派・ミルク甘め派のどれなのかを当て、合いそうなカフェのスタイルも選ぶあそびです。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="コーヒーの好み当てゲーム">
@@ -49,7 +48,13 @@ var CAFE_EXAMPLES = {
 var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&|$)/.test(location.search);
 </script>
 <!--
-  コーヒーの好み当てゲーム / 커피 취향 맞히기 — Claude v1 (08번 방 6탄, A안: 통합 1게임)
+  コーヒーの好み当てゲーム / 커피 취향 맞히기 — Claude v2 (08번 방 6탄, A안: 통합 1게임)
+  · v2 에서 고친 것(문항·확률표·판정 규칙은 v1 과 같음):
+    ① 광고: 설정을 채웠을 때 광고 요청(push)을 "칸이 화면에 보이는 순간"에 칸마다 한 번 하도록 바꿈.
+       v1 은 시작 화면에서(결과 화면의 광고 칸이 숨겨져 너비가 0 일 때) 두 번 다 요청해, 반응형 광고가 크기를 정하지 못할 수 있었음.
+    ② 일본어 제목이 360px 폭에서 낱말 중간(ゲー/ム)에 끊기던 것, ホイップクリーム 문항이 낱말 중간에 끊기던 것.
+    ③ 이미지 카드 창이 떠 있는 동안 뒤 화면으로 초점이 나가지 않게 하고, 닫으면 눌렀던 버튼으로 초점을 돌려줌.
+    ④ 마우스·터치에서는 초점 테두리를 숨기되, :focus-visible 을 모르는 옛 브라우저에서는 기본 테두리가 남게 함.
   · 단일 파일. 외부 라이브러리·웹폰트·서버 전송·저장 없음.
     밖으로 나가는 주소는 X 공유 링크(사용자가 눌렀을 때)와, 위 설정을 채웠을 때의 AdSense·제휴 링크뿐.
   · 앞부분(7~12문항)은 커피 취향을 "맞히고", 뒷부분(4문항)은 카페 스타일을 고른다. 브랜드는 맞히는 대상이 아니라 스타일의 예시.
@@ -93,7 +98,7 @@ html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
 html[lang="ja"] .phr{word-break:keep-all;overflow-wrap:anywhere}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
-:focus{outline:none}
+:focus:not(:focus-visible){outline:none}
 :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
 
 .app{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
@@ -436,7 +441,7 @@ var Q = [
   { t: [0.35, 0.45, 0.80, 0.40], g: 'dk', ja: ['トーストは、軽く焼くより、こんがり濃いめに焼くほうが好き', ''], ko: ['토스트는 살짝 구운 것보다 바싹 구운 쪽이 좋다', ''] },
   { t: [0.28, 0.40, 0.78, 0.20], g: 'dk', ja: ['緑茶や抹茶は、濃くて渋いほうが好き', ''], ko: ['녹차나 말차는 진하고 쌉싸름한 쪽이 좋다', ''] },
 
-  { t: [0.25, 0.25, 0.12, 0.80], g: 'sw', ja: ['飲みものにホイップクリームをのせられるなら、のせる', ''], ko: ['음료에 휘핑크림을 올릴 수 있으면 올린다', ''] },
+  { t: [0.25, 0.25, 0.12, 0.80], g: 'sw', ja: ['飲みものに|ホイップクリームを|のせられるなら、|のせる', ''], ko: ['음료에 휘핑크림을 올릴 수 있으면 올린다', ''] },
   { t: [0.30, 0.25, 0.12, 0.82], g: 'sw', ja: ['ミルクティーやココアを、コーヒーと同じくらいよく飲む', ''], ko: ['밀크티나 초코 음료를 커피만큼 자주 마신다', ''] },
   { t: [0.35, 0.45, 0.25, 0.82], g: 'sw', ja: ['アイスは、バニラやキャラメルのような、まろやかで甘い味を選ぶ', ''], ko: ['아이스크림은 바닐라나 캐러멜처럼 부드럽고 달콤한 맛을 고른다', ''] },
   { t: [0.50, 0.28, 0.20, 0.80],          ja: ['カフェに季節限定のドリンクが出ると、飲んでみたくなる', ''], ko: ['카페에 시즌 한정 음료가 나오면 마셔 보고 싶다', ''] },
@@ -811,8 +816,17 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
       sc.async = true; sc.crossOrigin = 'anonymous';
       sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADSENSE_CLIENT_ID);
       document.head.appendChild(sc);
-      slots.forEach(function (s) { if (s[1]) (window.adsbygoogle = window.adsbygoogle || []).push({}); });
     }
+    fillAds();
+  }
+  // 광고 요청은 칸이 화면에 보이는 순간에, 칸마다 한 번만 한다.
+  // 숨겨진 칸(너비 0)에서 요청하면 반응형 광고가 크기를 정하지 못한다(AdSense 고객센터: "No slot size for availableWidth=0").
+  function fillAds() {
+    [].forEach.call(document.querySelectorAll('.ad.live ins.adsbygoogle'), function (ins) {
+      if (ins.getAttribute('data-pushed') || !ins.getBoundingClientRect().width) return;
+      ins.setAttribute('data-pushed', '1');
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 광고 스크립트 쪽 오류는 게임을 멈추지 않게 */ }
+    });
   }
 
   /* ── 화면 전환 ── */
@@ -847,7 +861,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
   /* ── 시작 ── */
   function renderStart() {
     var L = C(), g = G(), html;
-    html = '<h1>' + esc(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
+    html = '<h1 class="phr">' + soft(g.brand) + '<span class="beta">' + esc(g.beta) + '</span></h1>' +
       '<p class="lead">' + esc(g.lead) + '</p>';
     if (GAME.variants) {
       html += '<div class="pick" role="group" aria-label="' + esc(L.pick) + '"><p>' + esc(L.pick) + '</p><div class="two">' +
@@ -1250,7 +1264,7 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
     if (v.undecided) return;
     var cv = drawCard(fmt, v);
     var name = GAME.id + '-' + model().types[v.top].key.toLowerCase() + '-' + fmt + '.png';
-    var my = ++cardSeq;
+    var my = ++cardSeq, opener = document.activeElement;
     cv.toBlob(function (blob) {
       if (!blob || my !== cardSeq || state.screen !== 'result') return;
       closeCard(); cardSeq = my;
@@ -1270,15 +1284,18 @@ if (typeof module === 'object' && module.exports) module.exports = { HG: HG, GAM
         '<button type="button" class="btn" data-act="card-close" id="card-close">' + esc(L.modalClose) + '</button>' +
         '<p class="hint">' + esc(L.modalHint) + '</p></div>';
       md.hidden = false;
+      cardOpener = opener; $('.app').inert = true;   // 창이 떠 있는 동안 뒤 화면은 초점·낭독 대상에서 뺀다
       $('#card-close').focus({ preventScroll: true });
     }, 'image/png');
   }
-  var cardSeq = 0;
+  var cardSeq = 0, cardOpener = null;
   function closeCard() {
-    var md = $('#modal');
-    cardSeq++;
+    var md = $('#modal'), wasOpen = !md.hidden, back = cardOpener;
+    cardSeq++; cardOpener = null;
     if (state.card) { URL.revokeObjectURL(state.card.url); state.card = null; }
     md.hidden = true; md.innerHTML = '';
+    $('.app').inert = false;
+    if (wasOpen && back && back.focus && document.contains(back) && state.screen === 'result') back.focus({ preventScroll: true });   // 눌렀던 버튼으로 초점을 돌려준다
   }
   function shareCard() {
     if (!state.card || !state.card.file || !navigator.share) return;
