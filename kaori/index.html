@@ -8,10 +8,22 @@
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-Z1E43G5N76');
+  gtag("js", new Date());
+  gtag("config", "G-Z1E43G5N76");
 </script>
 <meta name="google-site-verification" content="55lvwwyN2fvhoC2tKSwFfGYk8mMpOWx43U2RlnK1hpE" />
+<link rel="canonical" href="https://atete.top/kaori/">
+<meta property="og:site_name" content="atete.top">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://atete.top/kaori/">
+<meta property="og:image" content="https://atete.top/og/kaori.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ガラスの香水ボトルとシトラス・花のOG画像">
+<meta name="twitter:image" content="https://atete.top/og/kaori.png">
+<meta name="twitter:image:alt" content="ガラスの香水ボトルとシトラス・花のOG画像">
+<meta name="google-adsense-account" content="ca-pub-1329607295886538">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>香りタイプ当てゲーム</title>
 <meta name="description" content="好きな場所や飲みもの、洗剤の香りなどに答えると、フローラル・シトラス・ウッディ・ムスク・グルマンのどの香りにひかれるかを当てるあそびです。">
@@ -42,8 +54,9 @@ var AFFILIATE_LINKS     = { ja: {}, ko: {} };   // { 타입 key: 'https://…' }
 var SHOW_EMPTY_SLOTS    = !/^https?:$/.test(location.protocol) || /[?&]slots=1(&|$)/.test(location.search);
 </script>
 <!--
-  香りタイプ当てゲーム (향 취향 맞히기) — 5탄 v2 · 향수취향맞히기_claude_v2.html · 2027-01-01
-  · v1(향수취향맞히기_claude_v1.html)에서 달라진 점: 한쪽 답 보류, 문항 균형(35문항으로 다시 짬), 광고 자리는 결과 화면에만,
+  香りタイプ当てゲーム (향 취향 맞히기) — 5탄 v3 · 향수취향맞히기_claude_v3.html · 2027-01-01
+  · v2에서 달라진 점: 우디를 거꾸로 묻는 일본어 문항 하나의 끝말(少し渋すぎる → 少し重く感じる, 08번 방 2027-01-01 11:43 · 12:09). 확률표·화면·다른 문구는 v2와 같다.
+  · v2가 v1(향수취향맞히기_claude_v1.html)에서 달라진 점: 한쪽 답 보류, 문항 균형(35문항으로 다시 짬), 광고 자리는 결과 화면에만,
     광고 요청 시점, 이미지 카드 창의 초점 처리. 엔진·화면 코드는 4탄 v2 와 같다. 자세한 내용은 game 블록 머리말에 있음.
   · 단일 파일. 외부 라이브러리·웹폰트·서버 전송·저장 없음.
     밖으로 나가는 주소는 X 공유 링크(사용자가 눌렀을 때)와, 위 설정을 채웠을 때의 AdSense·제휴 링크뿐.
@@ -246,24 +259,6 @@ details.review li span{display:block;font-size:13px;color:var(--muted)}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
-<link rel="canonical" href="https://atete.top/kaori/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="atete.top">
-<meta property="og:locale" content="ja_JP">
-<meta property="og:url" content="https://atete.top/kaori/">
-<meta property="og:title" content="香り・フレグランス当てゲーム | 好みの香りの系統を予想">
-<meta property="og:description" content="好きな場所や季節、飲みもの、柔軟剤などに答えて、フローラル・シトラス・ウッディ・ムスク・グルマンのどの香りの系統にひかれるかを当てるエンタメ予想ゲームです。">
-<meta property="og:image" content="https://atete.top/og/kaori.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ガラスの香水ボトルとシトラス・花のOG画像">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="香り・フレグランス当てゲーム | 好みの香りの系統を予想">
-<meta name="twitter:description" content="好きな場所や季節、飲みもの、柔軟剤などに答えて、フローラル・シトラス・ウッディ・ムスク・グルマンのどの香りの系統にひかれるかを当てるエンタメ予想ゲームです。">
-<meta name="twitter:image" content="https://atete.top/og/kaori.png">
-<meta name="twitter:image:alt" content="ガラスの香水ボトルとシトラス・花のOG画像">
-<meta name="google-adsense-account" content="ca-pub-1329607295886538">
 </head>
 <body>
 <div class="app">
@@ -474,7 +469,7 @@ var HG = (function () {
 </script>
 
 <script id="game">
-/* 5탄 香りタイプ当てゲーム v2 — 문항 풀 35개, 한 판 7~18문항
+/* 5탄 香りタイプ当てゲーム v3(문항·확률표는 v2, 일본어 한 문장만 교체) — 문항 풀 35개, 한 판 7~18문항
    타입 순서: FL 플로럴 / CI 시트러스 / WO 우디 / MU 머스크 / GO 구르망.   p = P(그렇다 | FL, CI, WO, MU, GO) — 전부 초기 가정치(조사 자료에서 나온 값이 아님).
    정답이 있는 주제가 아니라 취향 추정이다. 좋아하는 장소·음료·세제 향 같은 일상 취향만 묻는다.
 
@@ -514,7 +509,7 @@ var Q = [
   { p: [0.22, 0.38, 0.82, 0.22, 0.38], g: 'wo',  ja: ['雨上がりの、土や草のにおいが好き', ''], ko: ['비 갠 뒤의 흙이나 풀 냄새를 좋아한다', ''] },
   { p: [0.18, 0.32, 0.80, 0.18, 0.32], g: 'wo',  ja: ['休みの日は、森や山など、緑の多い場所で過ごしたい', ''], ko: ['쉬는 날에는 숲이나 산처럼 초록이 많은 곳에서 보내고 싶다', ''] },
   { p: [0.22, 0.36, 0.78, 0.22, 0.36], g: 'wo',  ja: ['木の香りの入浴剤やルームスプレーが気になる', ''], ko: ['나무 향 입욕제나 룸 스프레이에 눈길이 간다', ''] },
-  { p: [0.72, 0.52, 0.18, 0.72, 0.52], g: 'wox', ja: ['木の香りやスモーキーな香りは、自分には少し渋すぎる', ''], ko: ['나무 향이나 스모키한 향은 나한테는 조금 지나치게 무겁다', ''] },
+  { p: [0.72, 0.52, 0.18, 0.72, 0.52], g: 'wox', ja: ['木の香りやスモーキーな香りは、自分には少し重く感じる', ''], ko: ['나무 향이나 스모키한 향은 나한테는 조금 지나치게 무겁다', ''] },
   { p: [0.66, 0.50, 0.24, 0.66, 0.50], g: 'wox', ja: ['部屋のインテリアは、木目調より、白やパステルカラーでそろえたい', ''], ko: ['방 인테리어는 우드톤보다 흰색이나 파스텔톤으로 맞추고 싶다', ''] },
   /* ── 머스크 (이웃: 플로럴·시트러스) ── */
   { p: [0.36, 0.36, 0.18, 0.86, 0.18], g: 'mu',  ja: ['洗剤や柔軟剤は、せっけん系の香りを選びがち', ''], ko: ['세제나 섬유유연제는 비누 향 계열을 자주 고른다', ''] },
