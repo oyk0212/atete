@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사이즈샷 — 사진 한 장으로 옷 치수 측정</title>
+<meta name="description" content="바닥에 펼친 옷을 찍으면 총장·어깨·가슴단면 측정점을 자동 제안! 확대 수정·cm/inch 전환·치수 복사·사진 저장까지.">
+<link rel="canonical" href="https://atete.top/sizeshot/ko/">
+<link rel="alternate" hreflang="ko" href="https://atete.top/sizeshot/ko/">
+<link rel="alternate" hreflang="ja" href="https://atete.top/sizeshot/ja/">
+<link rel="alternate" hreflang="x-default" href="https://atete.top/sizeshot/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="atete.top">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:url" content="https://atete.top/sizeshot/ko/">
+<meta property="og:title" content="사이즈샷 — 사진 한 장으로 옷 치수 측정">
+<meta property="og:description" content="바닥에 펼친 옷을 찍으면 총장·어깨·가슴단면 측정점을 자동 제안! 확대 수정·cm/inch 전환·치수 복사·사진 저장까지.">
+<meta property="og:image" content="https://atete.top/og/sizeshot-ko.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="평평하게 펼친 니트 카디건 위에 측정선이 그어진 사이즈샷 OG 이미지">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="사이즈샷 — 사진 한 장으로 옷 치수 측정">
+<meta name="twitter:description" content="바닥에 펼친 옷을 찍으면 총장·어깨·가슴단면 측정점을 자동 제안! 확대 수정·cm/inch 전환·치수 복사·사진 저장까지.">
+<meta name="twitter:image" content="https://atete.top/og/sizeshot-ko.png">
+<meta name="twitter:image:alt" content="평평하게 펼친 니트 카디건 위에 측정선이 그어진 사이즈샷 OG 이미지">
+<meta name="google-adsense-account" content="ca-pub-1329607295886538">
+<!-- Google AdSense publisher: pub-1329607295886538 (oyk0212@gmail.com) -->
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7A8A'/%3E%3Cpath d='M15 40 40 15 49 24 24 49Z' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M30 29l4 4M36 23l4 4M24 35l4 4' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#FFF8F3; --ink:#2B2230; --surface:#FFFFFF;
+  --coral:#FF7A8A; --coral-press:#F0607A; --coral-deep:#C2334A; --coral-soft:#FFE9EC;
+  --lilac:#9B87D4; --lilac-deep:#6A58A8; --lilac-soft:#F1ECFF;
+  --muted:#6B6170; --line:rgba(43,34,48,.12); --line-strong:rgba(43,34,48,.24); --track:rgba(43,34,48,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17131A; --ink:#F6EEF5; --surface:#211B26;
+    --coral-deep:#FFB3C1; --coral-soft:#3A2229;
+    --lilac:#8E7CC3; --lilac-deep:#CDBFF9; --lilac-soft:#2B2440;
+    --muted:#B5AABB; --line:rgba(246,238,245,.14); --line-strong:rgba(246,238,245,.28); --track:rgba(246,238,245,.10);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html[lang="ko"]{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif}
+html[lang="ja"]{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
+html[lang="ja"] body{line-break:strict;overflow-wrap:anywhere}
+a{color:inherit}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--coral-deep);outline-offset:2px}
+
+.app{max-width:640px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+main{flex:1}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin-bottom:24px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:var(--coral-deep);text-decoration:none;letter-spacing:.01em}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--coral);color:#2B2230;font-size:15px;font-weight:800;line-height:1;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.lang-link{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.lang-link:active{background:var(--coral-soft);border-color:var(--coral)}
+
+.eyebrow{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--lilac-deep)}
+h1{margin:0 0 12px;font-size:34px;font-weight:800;line-height:1.24;letter-spacing:-.01em;text-wrap:balance}
+.h1-sub{display:block;margin-top:8px;font-size:19px;font-weight:700;line-height:1.45;letter-spacing:0}
+.lead{margin:0 0 20px;font-size:15px;color:var(--muted);line-height:1.75;text-wrap:pretty}
+
+.hero{margin:0 0 20px;border-radius:22px;overflow:hidden;border:1.5px solid var(--line-strong);background:var(--surface);box-shadow:0 1px 0 var(--line)}
+.hero img{display:block;width:100%;height:auto}
+
+.stores{display:grid;gap:10px;margin:0 0 12px}
+.store{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border-radius:16px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);text-decoration:none}
+.store:active{transform:translateY(1px);background:var(--coral-soft)}
+.store.primary{background:var(--coral);border-color:var(--coral);color:#2B2230}
+.store.primary:active{background:var(--coral-press);border-color:var(--coral-press)}
+.store .sic{flex:none;display:grid;place-items:center;width:30px;height:30px}
+.store .sic svg{display:block;width:26px;height:26px}
+.store .stxt{display:flex;flex-direction:column;min-width:0;line-height:1.28}
+.store small{font-size:11.5px;font-weight:600;opacity:.78;letter-spacing:.01em}
+.store b{font-size:16px;font-weight:800;letter-spacing:-.005em}
+.store-note{margin:0 0 22px;font-size:12.5px;color:var(--muted);line-height:1.65}
+
+.sec{margin:0 0 22px;padding:20px 18px;border-radius:22px;background:var(--surface);border:1.5px solid var(--line);box-shadow:0 1px 0 var(--line)}
+.sec h2{margin:0 0 14px;font-size:18px;font-weight:800;line-height:1.4}
+.feats{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.feats li{display:flex;gap:12px;align-items:flex-start}
+.feats .fi{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--coral-soft);font-size:19px;line-height:1}
+.feats li:nth-child(even) .fi{background:var(--lilac-soft)}
+.feats b{display:block;font-size:15px;font-weight:800;line-height:1.45}
+.feats p{margin:2px 0 0;font-size:13.5px;color:var(--muted);line-height:1.7;text-wrap:pretty}
+
+.care{background:transparent;border:0;box-shadow:none;padding:0}
+.care h2{font-size:16px;margin-bottom:10px}
+.care ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.care li{position:relative;padding:0 0 0 18px;font-size:13px;color:var(--muted);line-height:1.7;text-wrap:pretty}
+.care li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:50%;background:var(--coral)}
+.care li b{color:var(--ink);font-weight:700}
+
+.foot{margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);line-height:1.7}
+.foot nav{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0 0 10px}
+.foot nav a{min-height:32px;display:inline-flex;align-items:center;color:var(--muted);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.foot p{margin:0 0 4px}
+@media (min-width:600px){
+  .app{padding-top:28px}
+  h1{font-size:38px}
+  .stores{grid-template-columns:1fr 1fr}
+  .store b{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">あ</span>atete.top</a>
+    <a class="lang-link" href="/sizeshot/ja/" hreflang="ja" lang="ja">日本語</a>
+  </header>
+
+  <main>
+    <p class="eyebrow">SIZESHOT · 옷 치수 측정 앱</p>
+    <h1>사이즈샷<span class="h1-sub">사진 한 장으로 옷 치수 측정</span></h1>
+    <p class="lead">바닥에 평평하게 펼친 옷을 찍으면 총장·어깨너비·가슴단면·소매길이·허리단면 같은 측정점을 자동으로 제안해요. 어긋난 곳은 사진을 확대해 살짝 옮기기만 하면 됩니다.</p>
+
+    <figure class="hero">
+      <img src="/sizeshot/hero.jpg" width="1200" height="800" alt="평평하게 펼친 니트 카디건 위에 총장·어깨너비·가슴단면 측정선이 그어져 있고, 옆에 줄자와 스마트폰이 놓인 모습">
+    </figure>
+
+    <div class="stores" role="group" aria-label="앱 다운로드">
+      <a class="store" href="https://apps.apple.com/kr/app/id6827336095" target="_blank" rel="noopener">
+        <span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M16.37 12.79c.02-2.13 1.74-3.15 1.82-3.2-.99-1.45-2.53-1.65-3.08-1.67-1.31-.13-2.56.77-3.23.77-.66 0-1.69-.75-2.78-.73-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.49.71 1.03 1.56 2.18 2.67 2.14 1.07-.04 1.48-.69 2.77-.69 1.3 0 1.66.69 2.79.67 1.15-.02 1.88-1.05 2.59-2.08.81-1.19 1.15-2.34 1.17-2.4-.03-.01-2.24-.86-2.26-3.41zM14.24 6.42c.59-.72.99-1.72.88-2.71-.85.03-1.88.57-2.49 1.28-.55.64-1.03 1.65-.9 2.63.95.07 1.92-.48 2.51-1.2z"/></svg></span>
+        <span class="stxt"><small>App Store에서 받기</small><b>App Store</b></span>
+      </a>
+      <a class="store" href="https://play.google.com/store/apps/details?id=com.fitmeasure.next" target="_blank" rel="noopener">
+        <span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M7 4.3v15.4c0 .8.9 1.3 1.6.9l12.8-7.7c.7-.4.7-1.4 0-1.8L8.6 3.4C7.9 3 7 3.5 7 4.3z"/></svg></span>
+        <span class="stxt"><small>Google Play에서 받기</small><b>Google Play</b></span>
+      </a>
+    </div>
+    <p class="store-note">스토어에서 <b>사이즈샷 — 옷 치수 측정</b>으로 찾아보세요.</p>
+
+    <section class="sec" aria-labelledby="f-h">
+      <h2 id="f-h">이런 걸 할 수 있어요</h2>
+      <ul class="feats" role="list">
+        <li>
+          <span class="fi" aria-hidden="true">📐</span>
+          <div><b>측정점 자동 제안</b><p>평평하게 펼친 옷을 촬영하면 총장·어깨너비·가슴단면·소매길이·허리단면 등 측정점을 자동으로 제안해요.</p></div>
+        </li>
+        <li>
+          <span class="fi" aria-hidden="true">🔍</span>
+          <div><b>확대해서 미세 수정</b><p>옷의 가장자리와 측정선이 조금 어긋나면 사진을 확대해 정교하게 옮길 수 있어요.</p></div>
+        </li>
+        <li>
+          <span class="fi" aria-hidden="true">📏</span>
+          <div><b>cm / inch 전환, 치수 복사</b><p>원하는 단위로 바꿔 확인하고, 측정한 치수 텍스트를 그대로 복사해 어디에든 붙여 넣을 수 있어요.</p></div>
+        </li>
+        <li>
+          <span class="fi" aria-hidden="true">🖼️</span>
+          <div><b>측정선 사진 저장</b><p>측정선이 그려진 사진으로 저장해 두고, 옷 치수를 비교할 때 다시 꺼내 볼 수 있어요.</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="sec care" aria-labelledby="c-h">
+      <h2 id="c-h">쓰기 전에 알아 두세요</h2>
+      <ul role="list">
+        <li>옷은 바닥이나 테이블에 <b>평평하게 펼친 상태</b>에서 촬영해 주세요. 옷걸이에 걸린 상태는 지원하지 않아요.</li>
+        <li>AR(ARCore / ARKit)을 지원하는 기기에서 동작해요.</li>
+        <li>사진 분석은 기기 안에서 이루어지며, 회원가입은 필요 없어요.</li>
+        <li>앱에는 광고가 포함되어 있고, 1회 구매로 광고를 제거할 수 있어요.</li>
+        <li>측정값은 참고용이에요. 실제 옷 치수와는 차이가 있을 수 있어요.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <nav aria-label="사이트 링크">
+      <a href="/">atete.top</a>
+      <a href="/about.html">사이트 소개</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+      <a href="/contact.html">문의하기</a>
+    </nav>
+    <p>© 2026 atete.top</p>
+  </footer>
+</div>
+</body>
+</html>
